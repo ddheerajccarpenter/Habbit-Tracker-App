@@ -1,267 +1,37 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Email Confirmation & Authentication Gateway — TDlxHT</title>
-  <meta name="description" content="TDlxHT Authentication Gateway and Deep Link Forwarder for Supabase Email Verification.">
-  <meta name="theme-color" content="#000000">
-  <link rel="icon" type="image/png" href="/favicon.png">
-  <link rel="apple-touch-icon" href="/app-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0c10" id="metaThemeColor" />
+  <meta name="description" content="TDlxHT Authentication Gateway and Deep Link Forwarder for Supabase Email Verification." />
+  <title>Email Confirmation &amp; Authentication Gateway — TDlxHT</title>
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/app-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
   <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistrations().then(function(regs) {
-        for (var i = 0; i < regs.length; i++) { regs[i].unregister(); }
-      });
-    }
+    (function () {
+      try {
+        var t = localStorage.getItem('tdlxht-theme') || localStorage.getItem('tdlxht_theme');
+        if (t !== 'light' && t !== 'dark') {
+          t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.classList.toggle('dark', t === 'dark');
+        document.documentElement.style.colorScheme = t;
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.setAttribute('content', t === 'dark' ? '#0b0c10' : '#ede5d7');
+      } catch (e) {}
+    })();
   </script>
 </head>
 <body>
-
-  <!-- Editorial Brand Header (Clean, unsticky single-header layout) -->
-  <div class="page-container">
-    <header class="site-brand-header">
-      <a href="/" class="header-brand" aria-label="TDlxHT Home">
-        <div class="header-brand-icon">
-          <img src="/app-icon.png" alt="TDlxHT Logo" width="36" height="36">
-        </div>
-        <span>TDlxHT</span>
-      </a>
-      <div class="header-version-note">
-        <span>Auth Gateway · v<span class="apk-version-label">2.5.30</span></span>
-      </div>
-    </header>
-  </div>
-
-  <main class="auth-page-wrapper">
-    <div class="auth-card">
-
-      <!-- Loading State -->
-      <div id="callback-loading" class="callback-status-card">
-        <div aria-hidden="true" class="ld-classic" style="--ld-size:48px; margin: 0 auto 16px;">
-          <div class="ld-classic-inner">
-            <div class="ld-classic-bar" style="--ld-step:0"></div>
-            <div class="ld-classic-bar" style="--ld-step:1"></div>
-            <div class="ld-classic-bar" style="--ld-step:2"></div>
-            <div class="ld-classic-bar" style="--ld-step:3"></div>
-            <div class="ld-classic-bar" style="--ld-step:4"></div>
-            <div class="ld-classic-bar" style="--ld-step:5"></div>
-            <div class="ld-classic-bar" style="--ld-step:6"></div>
-            <div class="ld-classic-bar" style="--ld-step:7"></div>
-            <div class="ld-classic-bar" style="--ld-step:8"></div>
-            <div class="ld-classic-bar" style="--ld-step:9"></div>
-            <div class="ld-classic-bar" style="--ld-step:10"></div>
-            <div class="ld-classic-bar" style="--ld-step:11"></div>
-          </div>
-        </div>
-        <h2 style="font-size: 1.6rem; margin-bottom: 8px;">
-          Verifying Email Link...
-        </h2>
-        <p style="color: var(--text-muted); font-size: 0.92rem;">
-          Connecting to Supabase Cloud and securing your authentication session.
-        </p>
-      </div>
-
-      <!-- Success State -->
-      <div id="callback-success" class="callback-status-card" style="display: none;">
-        <div class="status-icon-circle status-success-circle">✓</div>
-        
-        <h2 style="font-size: 1.7rem; margin-bottom: 8px;">
-          Email Confirmed
-        </h2>
-
-        <p style="color: var(--text-muted); font-size: 0.92rem; margin-bottom: 6px;">
-          Your account is verified and ready for mobile synchronization.
-        </p>
-        
-        <div style="font-family: var(--font-mono); font-size: 0.88rem; color: var(--accent); margin-bottom: 24px;" id="confirmed-user-email">
-          user@example.com
-        </div>
-
-        <div class="callback-actions">
-          <a href="tdlxht://auth/callback" id="callback-open-app-btn" class="btn btn-primary btn-lg">
-            <span>Open in TDlxHT App</span>
-          </a>
-
-          <a href="/auth" class="btn btn-outline">
-            <span>Account Portal</span>
-          </a>
-
-          <a href="https://github.com/ddheerajccarpenter/TDLxHT/releases/latest" data-apk-download="true" class="btn btn-soft btn-sm" target="_blank" rel="noopener">
-            <span>Download Latest Android APK</span>
-          </a>
-        </div>
-
-        <div id="redirect-countdown" style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-muted); margin-top: 18px;">
-          Attempting to launch TDlxHT App in 3s...
-        </div>
-      </div>
-
-      <!-- Password Reset / Recovery State -->
-      <div id="callback-recovery" class="callback-status-card" style="display: none;">
-        <div class="brand-mark" style="width: 48px; height: 48px; font-size: 1.4rem; margin: 0 auto 16px;">✓</div>
-        
-        <h2 style="font-size: 1.6rem; margin-bottom: 8px;">
-          Set New Password
-        </h2>
-
-        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px;">
-          Enter a new, secure password for your TDlxHT account.
-        </p>
-
-        <div id="recovery-alert" class="alert-box" style="margin-bottom: 16px;"></div>
-
-        <form id="recovery-form" style="text-align: left;">
-          <div class="form-group">
-            <label class="form-label" for="new-recovery-password">New Password</label>
-            <input type="password" id="new-recovery-password" class="form-input" placeholder="At least 6 characters" required minlength="6" autocomplete="new-password">
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="confirm-recovery-password">Confirm Password</label>
-            <input type="password" id="confirm-recovery-password" class="form-input" placeholder="Repeat new password" required minlength="6" autocomplete="new-password">
-          </div>
-
-          <button type="submit" id="recovery-submit-btn" class="btn btn-primary" style="width: 100%; margin-top: 10px;">
-            Save Password & Launch App
-          </button>
-        </form>
-      </div>
-
-      <!-- Error State -->
-      <div id="callback-error" class="callback-status-card" style="display: none;">
-        <div class="status-icon-circle status-error-circle">!</div>
-
-        <h2 style="font-size: 1.6rem; margin-bottom: 8px;">
-          Verification Notice
-        </h2>
-
-        <p id="callback-error-message" style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px;">
-          This link may have expired, or your email has already been verified.
-        </p>
-
-        <div class="callback-actions">
-          <a href="/auth" class="btn btn-primary">
-            <span>Go to Sign In</span>
-          </a>
-          <a href="tdlxht://home" class="btn btn-outline">
-            <span>Open TDlxHT App</span>
-          </a>
-          <a href="/" class="btn btn-soft btn-sm">
-            <span>Back to Homepage</span>
-          </a>
-        </div>
-      </div>
-
-    </div>
-  </main>
-
-  <!-- Scripts -->
-  <script>
-    function updateThemeUI(theme) {
-      document.documentElement.setAttribute("data-theme", theme);
-      localStorage.setItem("tdlxht-theme", theme);
-      localStorage.setItem("tdlxht_theme", theme);
-      const headerSwitch = document.getElementById("theme-switch-header");
-      if (headerSwitch) {
-        headerSwitch.checked = (theme === "dark");
-      }
-    }
-    const initialTheme = localStorage.getItem("tdlxht-theme") || localStorage.getItem("tdlxht_theme") || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-    updateThemeUI(initialTheme);
-    const headerSwitch = document.getElementById("theme-switch-header");
-    if (headerSwitch) {
-      headerSwitch.addEventListener("change", (e) => {
-        updateThemeUI(e.target.checked ? "dark" : "light");
-      });
-    }
-
-    // Sync latest version
-    fetch('/version.json').then(r => r.json()).then(data => {
-      if (data && data.apkUrl) {
-        document.querySelectorAll('[data-apk-download="true"]').forEach(el => {
-          el.setAttribute('href', data.apkUrl);
-        });
-      }
-    }).catch(() => {});
-
-    // Deep link fallback
-    document.querySelectorAll('a[data-deeplink], button[data-deeplink]').forEach(el => {
-      el.addEventListener('click', () => {
-        setTimeout(() => {
-          if (!document.hidden) {
-            window.location.href = "https://github.com/ddheerajccarpenter/TDLxHT/releases/latest";
-          }
-        }, 1500);
-      });
-    });
-  </script>
-
-  <!-- Fixed Floating Liquid Glass Bottom Dock (Single Navigation Bar) -->
-  <aside class="bottom-dock-outer" aria-label="Bottom Navigation Dock">
-    <nav class="bottom-dock" style="--lg-index: 4;">
-      <a href="/#dashboard" class="dock-tab" data-tab="dashboard" aria-label="Dashboard" title="Dashboard">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="3" width="7" height="7" rx="1"/>
-          <rect x="14" y="3" width="7" height="7" rx="1"/>
-          <rect x="3" y="14" width="7" height="7" rx="1"/>
-          <rect x="14" y="14" width="7" height="7" rx="1"/>
-        </svg>
-      </a>
-
-      <a href="/#features" class="dock-tab" data-tab="features" aria-label="Features" title="Features">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="20 6 9 17 4 12"/>
-        </svg>
-      </a>
-
-      <a href="/#calculators" class="dock-tab" data-tab="calculators" aria-label="Calculators" title="Calculators">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="4" y="2" width="16" height="20" rx="2"/>
-          <line x1="8" y1="6" x2="16" y2="6"/>
-          <line x1="8" y1="10" x2="10" y2="10"/>
-          <line x1="14" y1="10" x2="16" y2="10"/>
-          <line x1="8" y1="14" x2="10" y2="14"/>
-          <line x1="14" y1="14" x2="16" y2="14"/>
-          <line x1="8" y1="18" x2="10" y2="18"/>
-          <line x1="14" y1="18" x2="16" y2="18"/>
-        </svg>
-      </a>
-
-      <a href="/#download" class="dock-tab" data-tab="download" aria-label="Download" title="Download">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-          <polyline points="7 10 12 15 17 10"/>
-          <line x1="12" y1="15" x2="12" y2="3"/>
-        </svg>
-      </a>
-
-      <a href="/auth" class="dock-tab active" data-tab="portal" aria-selected="true" aria-label="Portal" title="Account Portal">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-          <circle cx="12" cy="7" r="4"/>
-        </svg>
-      </a>
-
-      <!-- Optical Refraction Glass Lens Indicator -->
-      <div class="lg-track__lens" aria-hidden="true"></div>
-
-      <!-- Dock Divider -->
-      <div class="dock-divider" aria-hidden="true"></div>
-
-      <!-- Theme Switcher -->
-      <button type="button" class="dock-tab dock-theme-btn" data-action="toggle-theme" aria-label="Toggle theme" title="Toggle Theme">
-        <span class="theme-icon-indicator" aria-hidden="true">🌓</span>
-      </button>
-    </nav>
-  </aside>
-
-  <!-- Application Logic -->
-  <script type="module" src="/js/theme.js"></script>
-  <script type="module" src="/js/callback.js"></script>
+  <div id="root"></div>
+  <script type="module" src="/src/entries/callback.tsx"></script>
 </body>
 </html>

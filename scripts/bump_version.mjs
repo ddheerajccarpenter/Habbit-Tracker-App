@@ -77,14 +77,14 @@ if (fs.existsSync(path.dirname(webVersionPath))) {
 }
 console.log(`✓ Updated version.json and web/version.json`);
 
-// 5. Update web/index.html fallback values if present
-const indexPath = path.join(rootDir, 'web', 'index.html');
-if (fs.existsSync(indexPath)) {
-  let indexHtml = fs.readFileSync(indexPath, 'utf-8');
-  indexHtml = indexHtml.replace(/DEFAULT_RELEASE\s*=\s*\{\s*versionName:\s*"[^"]+",\s*versionCode:\s*\d+\s*\}/,
+// 5. Update web/src/lib/release.ts fallback values if present
+const releasePath = path.join(rootDir, 'web', 'src', 'lib', 'release.ts');
+if (fs.existsSync(releasePath)) {
+  let releaseTs = fs.readFileSync(releasePath, 'utf-8');
+  releaseTs = releaseTs.replace(/DEFAULT_RELEASE\s*=\s*\{\s*versionName:\s*"[^"]+",\s*versionCode:\s*\d+\s*\}/,
     `DEFAULT_RELEASE = { versionName: "${nextName}", versionCode: ${nextCode} }`);
-  fs.writeFileSync(indexPath, indexHtml, 'utf-8');
-  console.log(`✓ Updated web/index.html DEFAULT_RELEASE`);
+  fs.writeFileSync(releasePath, releaseTs, 'utf-8');
+  console.log(`✓ Updated web/src/lib/release.ts DEFAULT_RELEASE`);
 }
 
 console.log(`Version successfully bumped to ${nextName} (code ${nextCode})!`);
