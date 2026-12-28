@@ -74,6 +74,7 @@ import com.example.ui.components.sectionEntrance
 import com.example.ui.components.staggeredEntrance
 import com.example.ui.components.paperDotBackground
 import com.example.ui.theme.AccentTerracotta
+import com.example.ui.theme.LocalAppColors
 import com.example.ui.theme.AccentYellowHighlight
 import com.example.ui.theme.CardBackground
 import com.example.ui.theme.CardBorder
@@ -302,10 +303,11 @@ fun SearchScreen(
                   contentAlignment = Alignment.Center
                 ) {
                   Row(verticalAlignment = Alignment.CenterVertically) {
+                    val onAccent = if (LocalAppColors.current.isDark) LocalAppColors.current.paperBackground else Color.White
                     Icon(
                       imageVector = Icons.Outlined.DeleteOutline,
                       contentDescription = "Delete",
-                      tint = Color.White,
+                      tint = onAccent,
                       modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
@@ -314,7 +316,7 @@ fun SearchScreen(
                       style = TextStyle(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = onAccent
                       )
                     )
                   }
@@ -607,7 +609,7 @@ fun SearchTaskCard(
             Icon(
               imageVector = Icons.Default.Check,
               contentDescription = "Selected",
-              tint = Color.White,
+              tint = if (LocalAppColors.current.isDark) LocalAppColors.current.paperBackground else Color.White,
               modifier = Modifier.size(16.dp)
             )
           }
@@ -722,7 +724,7 @@ fun SearchHabitCard(
             Icon(
               imageVector = Icons.Default.Check,
               contentDescription = "Selected",
-              tint = Color.White,
+              tint = if (LocalAppColors.current.isDark) LocalAppColors.current.paperBackground else Color.White,
               modifier = Modifier.size(16.dp)
             )
           }

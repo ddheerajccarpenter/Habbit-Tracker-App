@@ -158,12 +158,6 @@ fun QuickCreateMenu(
           animationSpec = tween(140)
         ) + fadeOut(tween(120))
       ) {
-        val glassBrush = if (isDark) {
-          SolidColor(Color(0xFF1A1A1A))
-        } else {
-          SolidColor(Color(0xFFFFFFFF))
-        }
-
         Box(
           modifier = Modifier
             .fillMaxWidth()
@@ -176,12 +170,26 @@ fun QuickCreateMenu(
               shape = menuShape
               clip = false
             }
-            .background(glassBrush, menuShape)
-            .border(1.dp, if (isDark) Color(0xFF292929) else Color(0xFFE5E5EA), menuShape)
-            .padding(22.dp)
+            .clip(menuShape)
         ) {
+          LiquidGlassBackdrop(
+            hazeState = hazeState,
+            shape = menuShape,
+            isDark = isDark,
+            variant = MaterialVariant.Elevated,
+            modifier = Modifier.matchParentSize()
+          )
+          LiquidGlassHighlight(
+            shape = menuShape,
+            variant = MaterialVariant.Elevated,
+            isDark = isDark,
+            borderWidth = 0.85.dp,
+            modifier = Modifier.matchParentSize()
+          )
           Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(22.dp),
             horizontalAlignment = Alignment.CenterHorizontally
           ) {
             // Drag Indicator Handle

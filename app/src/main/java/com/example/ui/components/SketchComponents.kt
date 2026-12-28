@@ -655,14 +655,14 @@ fun UndoConfirmationPill(
     ) + androidx.compose.animation.fadeOut(animationSpec = PhysicalMotionSpecs.MotionScreenExit),
     modifier = modifier
   ) {
-    Box(
-      modifier = Modifier
-        .padding(horizontal = 20.dp, vertical = 12.dp)
-        .background(Color(0xFF1A1A1A), CircleShape)
-        .border(0.75.dp, Color(0xFF292929), CircleShape)
-        .padding(horizontal = 16.dp, vertical = 8.dp)
+    AppSurface(
+      shape = CircleShape,
+      variant = MaterialVariant.Elevated,
+      borderWidth = 0.85.dp,
+      modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
     ) {
       Row(
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
       ) {
@@ -684,7 +684,7 @@ fun UndoConfirmationPill(
         Box(
           modifier = Modifier
             .bounceClick(scaleDown = 0.985f) { onUndo() }
-            .background(Color(0x22FFFFFF), CircleShape)
+            .background(LocalAppColors.current.oklchPrimary.copy(alpha = 0.14f), CircleShape)
             .padding(horizontal = 10.dp, vertical = 4.dp)
         ) {
           Text(
@@ -693,7 +693,7 @@ fun UndoConfirmationPill(
               fontFamily = StrongFontFamily,
               fontSize = 12.sp,
               fontWeight = FontWeight.Bold,
-              color = AccentTerracotta
+              color = LocalAppColors.current.oklchPrimary
             )
           )
         }

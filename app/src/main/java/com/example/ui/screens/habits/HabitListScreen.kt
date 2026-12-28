@@ -86,6 +86,7 @@ import com.example.ui.components.shimmerBadge
 import com.example.ui.components.paperDotBackground
 import com.example.ui.theme.AccentRed
 import com.example.ui.theme.AccentTerracotta
+import com.example.ui.theme.LocalAppColors
 import com.example.ui.theme.PrimaryAccentLime
 import com.example.ui.theme.CardBackground
 import com.example.ui.theme.CardBorder
@@ -304,10 +305,11 @@ fun HabitListScreen(
                 contentAlignment = Alignment.Center
               ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                  val onAccent = if (LocalAppColors.current.isDark) LocalAppColors.current.paperBackground else Color.White
                   Icon(
                     imageVector = Icons.Outlined.DeleteOutline,
                     contentDescription = "Delete",
-                    tint = Color.White,
+                    tint = onAccent,
                     modifier = Modifier.size(16.dp)
                   )
                   Spacer(modifier = Modifier.width(4.dp))
@@ -316,7 +318,7 @@ fun HabitListScreen(
                     style = TextStyle(
                       fontSize = 13.sp,
                       fontWeight = FontWeight.Bold,
-                      color = Color.White
+                      color = onAccent
                     )
                   )
                 }
@@ -466,7 +468,7 @@ fun HabitListScreen(
                         Icon(
                           imageVector = Icons.Default.Check,
                           contentDescription = "Selected",
-                          tint = Color.White,
+                          tint = if (LocalAppColors.current.isDark) LocalAppColors.current.paperBackground else Color.White,
                           modifier = Modifier.size(16.dp)
                         )
                       }

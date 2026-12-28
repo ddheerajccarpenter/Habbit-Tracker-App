@@ -125,8 +125,10 @@ export function CalculatorDialog({
             resetAfter={1200}
             onAction={async () => {
               onCreateTask(computed.taskTitle, tool.name);
-              toast('Task created from calculator', { description: computed.taskTitle });
-              window.setTimeout(() => onOpenChange(false), 380);
+              window.setTimeout(() => {
+                onOpenChange(false);
+                toast('Task created from calculator', { description: computed.taskTitle });
+              }, 380);
             }}
           >
             + Create Task from Result

@@ -86,6 +86,7 @@ import com.example.ui.screens.home.TaskItemCard
 import com.example.ui.theme.AccentTerracotta
 import com.example.ui.theme.CardBackground
 import com.example.ui.theme.CardBorder
+import com.example.ui.theme.LocalAppColors
 import com.example.ui.theme.InkMuted
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
@@ -333,10 +334,11 @@ fun TaskListScreen(
                 contentAlignment = Alignment.Center
               ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                  val onAccent = if (LocalAppColors.current.isDark) LocalAppColors.current.paperBackground else Color.White
                   Icon(
                     imageVector = Icons.Outlined.DeleteOutline,
                     contentDescription = "Delete",
-                    tint = Color.White,
+                    tint = onAccent,
                     modifier = Modifier.size(16.dp)
                   )
                   Spacer(modifier = Modifier.width(4.dp))
@@ -347,7 +349,7 @@ fun TaskListScreen(
                       fontSize = 13.sp,
                       fontWeight = FontWeight.Bold,
                       fontFeatureSettings = "tnum",
-                      color = Color.White
+                      color = onAccent
                     )
                   )
                 }
@@ -474,7 +476,7 @@ fun TaskListScreen(
                         Icon(
                           imageVector = Icons.Default.Check,
                           contentDescription = "Selected",
-                          tint = Color.White,
+                          tint = if (LocalAppColors.current.isDark) LocalAppColors.current.paperBackground else Color.White,
                           modifier = Modifier.size(16.dp)
                         )
                       }

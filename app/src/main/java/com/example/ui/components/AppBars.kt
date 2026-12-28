@@ -1,10 +1,10 @@
 package com.example.ui.components
 
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -22,10 +22,13 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -38,15 +41,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.InkPrimary
-import com.example.ui.theme.InkSecondary
 import com.example.ui.theme.LocalAppColors
 import com.example.ui.theme.SeramondeFontFamily
+import com.example.ui.theme.StrongFontFamily
 
 @Composable
 fun MaterialTopAppBar(
     title: String,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(16.dp),
+    shape: Shape = RoundedCornerShape(22.dp),
     onBack: (() -> Unit)? = null,
     backLabel: String = "Back",
     actionIcon: ImageVector? = null,
@@ -57,43 +60,44 @@ fun MaterialTopAppBar(
     leftContent: (@Composable () -> Unit)? = null,
     rightContent: (@Composable () -> Unit)? = null
 ) {
-    val isDark = LocalAppColors.current.isDark
+    val colors = LocalAppColors.current
+    val isDark = colors.isDark
+    val hazeState = LocalHazeState.current
 
-    Box(
+    AppSurface(
         modifier = modifier
             .fillMaxWidth()
-            .height(56.dp)
-            .background(if (isDark) Color(0xFF000000) else Color(0xFFFFFFFF), shape)
-            .border(1.dp, if (isDark) Color(0xFF292929) else Color(0xFFE5E5EA), shape)
-            .padding(horizontal = 14.dp),
-        contentAlignment = Alignment.Center
+            .height(58.dp),
+        shape = shape,
+        variant = MaterialVariant.Elevated,
+        borderWidth = 0.85.dp,
+        hazeState = hazeState
     ) {
         Row(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Box(
-                modifier = Modifier.widthIn(min = 44.dp),
+                modifier = Modifier.widthIn(min = 48.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
                 if (leftContent != null) {
                     leftContent()
                 } else if (onBack != null) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF1A1A1A))
-                            .border(1.dp, Color(0xFF292929), CircleShape)
-                            .clickable { onBack() }
-                            .testTag("header_back_btn"),
-                        contentAlignment = Alignment.Center
+                    LiquidGlassIconButton(
+                        onClick = onBack,
+                        contentDescription = backLabel,
+                        size = 42.dp,
+                        variant = MaterialVariant.Regular,
+                        shape = CircleShape
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = backLabel,
-                            tint = Color(0xFFF2F2F2),
+                            contentDescription = null,
+                            tint = colors.inkPrimary,
                             modifier = Modifier.size(19.dp)
                         )
                     }
@@ -104,9 +108,9 @@ fun MaterialTopAppBar(
                 text = title,
                 style = TextStyle(
                     fontFamily = SeramondeFontFamily,
-                    fontSize = 20.sp,
+                    fontSize = 23.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (isDark) Color(0xFFF2F2F2) else Color(0xFF111111),
+                    color = InkPrimary,
                     textAlign = TextAlign.Center
                 ),
                 maxLines = 1,
@@ -117,47 +121,46 @@ fun MaterialTopAppBar(
             )
 
             Box(
-                modifier = Modifier.widthIn(min = 44.dp),
+                modifier = Modifier.widthIn(min = 48.dp),
                 contentAlignment = Alignment.CenterEnd
             ) {
                 if (rightContent != null) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LiquidGlassEffectContainer(spacing = 8.dp) {
                         rightContent()
                     }
                 } else if (actionText != null && onActionClick != null) {
-                    Box(
+                    val actionButtonTextColor = if (isDark) colors.blueHorizonAccent else colors.oklchPrimary
+                    LiquidGlassButton(
+                        onClick = onActionClick,
+                        variant = MaterialVariant.Prominent,
+                        shape = CircleShape,
                         modifier = Modifier
                             .height(36.dp)
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(Color(0xFF1A1A1A))
-                            .border(1.dp, Color(0xFF292929), RoundedCornerShape(18.dp))
-                            .clickable { onActionClick() }
-                            .padding(horizontal = 14.dp),
-                        contentAlignment = Alignment.Center
+                            .then(if (actionTestTag != null) Modifier.testTag(actionTestTag) else Modifier)
                     ) {
                         Text(
                             text = actionText,
                             style = TextStyle(
+                                fontFamily = StrongFontFamily,
                                 fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFFF2F2F2)
+                                fontWeight = FontWeight.Bold,
+                                color = actionButtonTextColor
                             )
                         )
                     }
                 } else if (actionIcon != null && onActionClick != null) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF1A1A1A))
-                            .border(1.dp, Color(0xFF292929), CircleShape)
-                            .clickable { onActionClick() },
-                        contentAlignment = Alignment.Center
+                    LiquidGlassIconButton(
+                        onClick = onActionClick,
+                        contentDescription = actionContentDescription,
+                        size = 42.dp,
+                        variant = MaterialVariant.Regular,
+                        shape = CircleShape,
+                        modifier = if (actionTestTag != null) Modifier.testTag(actionTestTag) else Modifier
                     ) {
                         Icon(
                             imageVector = actionIcon,
-                            contentDescription = actionContentDescription,
-                            tint = Color(0xFFF2F2F2),
+                            contentDescription = null,
+                            tint = colors.inkPrimary,
                             modifier = Modifier.size(19.dp)
                         )
                     }
@@ -171,7 +174,7 @@ fun MaterialTopAppBar(
 fun LiquidGlassTopAppBar(
     title: String,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(16.dp),
+    shape: Shape = RoundedCornerShape(22.dp),
     onBack: (() -> Unit)? = null,
     backLabel: String = "Back",
     actionIcon: ImageVector? = null,
@@ -202,31 +205,51 @@ fun LiquidGlassTopAppBar(
 fun MaterialLinearProgress(
     progress: Float,
     modifier: Modifier = Modifier,
-    height: Dp = 4.dp,
-    shape: Shape = RoundedCornerShape(2.dp),
+    height: Dp = 8.dp,
+    shape: Shape = RoundedCornerShape(percent = 50),
     trackColor: Color? = null,
     progressColor: Color? = null
 ) {
+    val colors = LocalAppColors.current
+    val isDark = colors.isDark
     val animatedProgress by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = spring(dampingRatio = 0.8f, stiffness = 400f),
-        label = "matProgress"
+        animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+        label = "liquidGlassLinearProgress"
     )
+
+    val resolvedTrack = trackColor ?: colors.progressBarTrack
+    val resolvedProgress = progressColor ?: colors.progressBarFilled
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
             .clip(shape)
-            .background(trackColor ?: Color(0xFF1A1A1A))
+            .background(resolvedTrack)
+            .liquidGlassRim(shape = shape, isDark = isDark, borderWidth = 0.65.dp, variant = MaterialVariant.Subtle)
     ) {
         if (animatedProgress > 0f) {
+            val fluidBrush = Brush.horizontalGradient(
+                listOf(resolvedProgress.copy(alpha = 0.85f), resolvedProgress)
+            )
             Box(
                 modifier = Modifier
                     .fillMaxWidth(animatedProgress)
                     .fillMaxHeight()
                     .clip(shape)
-                    .background(progressColor ?: Color(0xFFF2F2F2))
+                    .background(fluidBrush)
+                    .drawWithCache {
+                        val sheen = Brush.verticalGradient(
+                            0f to Color.White.copy(alpha = 0.42f),
+                            0.5f to Color.White.copy(alpha = 0.10f),
+                            1f to Color.Transparent
+                        )
+                        onDrawWithContent {
+                            drawContent()
+                            drawRect(sheen)
+                        }
+                    }
             )
         }
     }
@@ -236,8 +259,8 @@ fun MaterialLinearProgress(
 fun LiquidGlassLinearProgress(
     progress: Float,
     modifier: Modifier = Modifier,
-    height: Dp = 4.dp,
-    shape: Shape = RoundedCornerShape(2.dp),
+    height: Dp = 8.dp,
+    shape: Shape = RoundedCornerShape(percent = 50),
     trackColor: Color? = null,
     progressColor: Color? = null
 ) {
@@ -256,8 +279,13 @@ fun MaterialEffectContainer(
     spacing: Dp = 8.dp,
     content: @Composable () -> Unit
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
-        content()
+    CompositionLocalProvider(LocalLiquidGlassContainerSpacing provides spacing) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(spacing),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            content()
+        }
     }
 }
 

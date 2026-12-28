@@ -38,10 +38,10 @@ export function QuickCreateTaskDialog({
       priority,
       done: false,
     });
-    toast('Task created', { description: `${trimmed} (${priority})` });
     setTitle('');
     setPriority('MEDIUM');
     onOpenChange(false);
+    toast('Task created', { description: `${trimmed} (${priority})` });
   };
 
   return (

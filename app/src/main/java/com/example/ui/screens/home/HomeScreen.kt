@@ -106,9 +106,13 @@ import com.example.ui.components.DeleteConfirmationDialog
 import com.example.ui.components.FloatingNavContentBottomPadding
 import com.example.ui.components.AppleCircularCheckbox
 import com.example.ui.components.GlassCheckbox
+import com.example.ui.components.LiquidGlassLinearProgress
+import com.example.ui.components.LiquidGlassSegmentedControl
+import com.example.ui.components.fluidLensedGlass
 import com.example.ui.components.paperDotBackground
 import com.example.ui.components.bounceClick
 import com.example.ui.components.sectionEntrance
+import com.example.ui.theme.CardBorder
 import com.example.ui.theme.InkMuted
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
@@ -215,7 +219,7 @@ fun HomeScreen(
   Box(
     modifier = modifier
       .fillMaxSize()
-      .background(Color.Black)
+      .paperDotBackground()
   ) {
     LazyColumn(
       state = listState,
@@ -242,14 +246,14 @@ fun HomeScreen(
                   fontFamily = StrongFontFamily,
                   fontSize = 32.sp,
                   fontWeight = FontWeight.Bold,
-                  color = Color(0xFFF2F2F2)
+                  color = InkPrimary
                 )
               )
               Text(
                 text = todayFormattedDate,
                 style = TextStyle(
                   fontSize = 14.sp,
-                  color = Color(0xFF929292)
+                  color = InkSecondary
                 ),
                 modifier = Modifier.padding(top = 2.dp)
               )
@@ -262,12 +266,12 @@ fun HomeScreen(
               if (onNavigateToSearch != null) {
                 IconButton(
                   onClick = { onNavigateToSearch() },
-                  modifier = Modifier.size(40.dp).testTag("home_search_button")
+                  modifier = Modifier.size(48.dp).testTag("home_search_button")
                 ) {
                   Icon(
                     imageVector = Icons.Default.Search,
                     contentDescription = "Search",
-                    tint = Color(0xFF929292),
+                    tint = InkSecondary,
                     modifier = Modifier.size(20.dp)
                   )
                 }
@@ -276,19 +280,19 @@ fun HomeScreen(
               Box {
                 IconButton(
                   onClick = { showHomeMenu = true },
-                  modifier = Modifier.size(40.dp).testTag("home_options_button")
+                  modifier = Modifier.size(48.dp).testTag("home_options_button")
                 ) {
                   Icon(
                     imageVector = Icons.Default.MoreVert,
                     contentDescription = "Home options",
-                    tint = Color(0xFF929292),
+                    tint = InkSecondary,
                     modifier = Modifier.size(20.dp)
                   )
                 }
                 androidx.compose.material3.DropdownMenu(
                   expanded = showHomeMenu,
                   onDismissRequest = { showHomeMenu = false },
-                  modifier = Modifier.background(Color(0xFF1A1A1A))
+                  modifier = Modifier.background(LocalAppColors.current.surfaceElevated)
                 ) {
                   androidx.compose.material3.DropdownMenuItem(
                     text = {
@@ -332,7 +336,11 @@ fun HomeScreen(
           Box(
             modifier = Modifier
               .fillMaxWidth()
-              .background(Color(0xFF1A1A1A), RoundedCornerShape(OuterCornerRadius))
+              .fluidLensedGlass(
+                shape = RoundedCornerShape(OuterCornerRadius),
+                borderWidth = 0.85.dp,
+                isElevated = true
+              )
               .padding(16.dp)
           ) {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -380,10 +388,10 @@ fun HomeScreen(
                 scaleY = dragScale
               }
               .animateItem()
-              .background(Color(0xFF1A1A1A), RoundedCornerShape(InnerCornerRadius))
+              .background(LocalAppColors.current.surfaceCard, RoundedCornerShape(InnerCornerRadius))
               .border(
                 width = if (isBeingDragged) 1.5.dp else 1.dp,
-                color = if (isBeingDragged) InkPrimary else if (isVisible) Color(0xFF292929) else Color(0xFF292929).copy(alpha = 0.4f),
+                color = if (isBeingDragged) InkPrimary else if (isVisible) CardBorder else CardBorder.copy(alpha = 0.45f),
                 shape = RoundedCornerShape(InnerCornerRadius)
               )
           ) {
@@ -400,7 +408,7 @@ fun HomeScreen(
                   .size(48.dp)
                   .clip(CircleShape)
                   .background(
-                    if (isBeingDragged) Color(0x33FFFFFF)
+                    if (isBeingDragged) InkPrimary.copy(alpha = 0.14f)
                     else Color.Transparent
                   )
                   .pointerInput(editOrder) {
@@ -466,7 +474,7 @@ fun HomeScreen(
                   modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(if (!isFirst) Color(0x18FFFFFF) else Color.Transparent)
+                    .background(if (!isFirst) InkPrimary.copy(alpha = 0.08f) else Color.Transparent)
                     .clickable(enabled = !isFirst) {
                       if (!isFirst) {
                         val newOrder = editOrder.toMutableList()
@@ -491,7 +499,7 @@ fun HomeScreen(
                   modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(if (!isLast) Color(0x18FFFFFF) else Color.Transparent)
+                    .background(if (!isLast) InkPrimary.copy(alpha = 0.08f) else Color.Transparent)
                     .clickable(enabled = !isLast) {
                       if (!isLast) {
                         val newOrder = editOrder.toMutableList()
@@ -542,7 +550,7 @@ fun HomeScreen(
                   .size(48.dp)
                   .clip(CircleShape)
                   .background(
-                    if (isVisible) Color(0x22FFFFFF) else Color.Transparent
+                    if (isVisible) InkPrimary.copy(alpha = 0.12f) else Color.Transparent
                   )
                   .clickable {
                     val map = editVisibility.toMutableMap()
@@ -575,8 +583,8 @@ fun HomeScreen(
               modifier = Modifier
                 .weight(1f)
                 .height(48.dp)
-                .background(Color(0xFF1A1A1A), InnerCornerShape)
-                .border(1.dp, Color(0xFF292929), InnerCornerShape)
+                .background(LocalAppColors.current.surfaceElevated, InnerCornerShape)
+                .border(1.dp, CardBorder, InnerCornerShape)
                 .clip(InnerCornerShape)
                 .clickable {
                   editOrder = DashboardSection.DEFAULT_ORDER
@@ -603,8 +611,8 @@ fun HomeScreen(
               modifier = Modifier
                 .weight(1f)
                 .height(48.dp)
-                .background(Color(0xFF1A1A1A), InnerCornerShape)
-                .border(1.dp, Color(0xFF292929), InnerCornerShape)
+                .background(LocalAppColors.current.surfaceElevated, InnerCornerShape)
+                .border(1.dp, CardBorder, InnerCornerShape)
                 .clip(InnerCornerShape)
                 .clickable {
                   editOrder = sectionOrder
@@ -621,8 +629,8 @@ fun HomeScreen(
               modifier = Modifier
                 .weight(1.2f)
                 .height(48.dp)
-                .background(Color(0xFF1A1A1A), InnerCornerShape)
-                .border(1.dp, InkPrimary.copy(alpha = 0.4f), InnerCornerShape)
+                .background(LocalAppColors.current.surfaceElevated, InnerCornerShape)
+                .border(1.dp, InkPrimary.copy(alpha = 0.45f), InnerCornerShape)
                 .clip(InnerCornerShape)
                 .clickable {
                   DashboardLayoutManager.saveLayout(context, editOrder, editVisibility)
@@ -674,7 +682,7 @@ fun HomeScreen(
                   text = if (totalItems > 0) "$completedItems of $totalItems completed" else "All clear for today",
                   style = TextStyle(
                     fontSize = 13.sp,
-                    color = Color(0xFF929292)
+                    color = InkSecondary
                   )
                 )
                 if (totalItems > 0) {
@@ -683,34 +691,18 @@ fun HomeScreen(
                     style = TextStyle(
                       fontSize = 13.sp,
                       fontWeight = FontWeight.SemiBold,
-                      color = Color(0xFFF2F2F2)
+                      color = InkPrimary
                     )
                   )
                 }
               }
               Spacer(modifier = Modifier.height(8.dp))
-              Box(
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .height(4.dp)
-                  .clip(RoundedCornerShape(2.dp))
-                  .background(Color(0xFF1A1A1A))
-              ) {
-                val animatedRatio by animateFloatAsState(
-                  targetValue = progressRatio,
-                  animationSpec = spring(dampingRatio = 0.8f, stiffness = 400f),
-                  label = "homeProgressRatio"
-                )
-                Box(
-                  modifier = Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(animatedRatio)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(Color(0xFFF2F2F2))
-                )
-              }
+              LiquidGlassLinearProgress(
+                progress = progressRatio,
+                height = 6.dp
+              )
               Spacer(modifier = Modifier.height(10.dp))
-              HorizontalDivider(thickness = 0.5.dp, color = Color(0xFF292929))
+              HorizontalDivider(thickness = 0.5.dp, color = CardBorder)
             }
             Spacer(modifier = Modifier.height(8.dp))
           }
@@ -718,44 +710,14 @@ fun HomeScreen(
 
         if (sectionVisibility[DashboardSection.DAILY_PLANNER] != false) {
 
-      // ── Refined Segmented Control ──
+      // ── Liquid Glass Segmented Control ──
       item {
-        Box(
-          modifier = Modifier
-            .fillMaxWidth()
-            .height(38.dp)
-            .clip(RoundedCornerShape(19.dp))
-            .background(Color(0xFF1A1A1A))
-            .border(1.dp, Color(0xFF292929), RoundedCornerShape(19.dp))
-            .padding(3.dp)
-        ) {
-          Row(modifier = Modifier.fillMaxSize()) {
-            listOf("All", "Habits", "Tasks").forEachIndexed { index, label ->
-              val isSelected = selectedTab == index
-              Box(
-                modifier = Modifier
-                  .weight(1f)
-                  .fillMaxHeight()
-                  .clip(RoundedCornerShape(16.dp))
-                  .background(if (isSelected) Color(0xFF4E4E4E) else Color.Transparent)
-                  .clickable {
-                    com.example.util.HapticManager.buttonTap(context)
-                    selectedTab = index
-                  },
-                contentAlignment = Alignment.Center
-              ) {
-                Text(
-                  text = label,
-                  style = TextStyle(
-                    fontSize = 13.sp,
-                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                    color = if (isSelected) Color(0xFFF2F2F2) else Color(0xFF929292)
-                  )
-                )
-              }
-            }
-          }
-        }
+        LiquidGlassSegmentedControl(
+          items = listOf("All", "Habits", "Tasks"),
+          selectedIndex = selectedTab,
+          onItemSelected = { selectedTab = it },
+          modifier = Modifier.fillMaxWidth()
+        )
         Spacer(modifier = Modifier.height(14.dp))
       }
 
@@ -769,7 +731,7 @@ fun HomeScreen(
               fontSize = 11.sp,
               fontWeight = FontWeight.Bold,
               letterSpacing = 1.5.sp,
-              color = Color(0xFF929292)
+              color = InkSecondary
             ),
             modifier = Modifier
               .sectionEntrance(delayMs = 60)
@@ -809,7 +771,7 @@ fun HomeScreen(
             if (index < todayTasks.size - 1) {
               HorizontalDivider(
                 thickness = 0.5.dp,
-                color = Color(0xFF292929),
+                color = CardBorder,
                 modifier = Modifier.padding(start = 44.dp)
               )
             }
@@ -833,7 +795,7 @@ fun HomeScreen(
               fontSize = 11.sp,
               fontWeight = FontWeight.Bold,
               letterSpacing = 1.5.sp,
-              color = Color(0xFF929292)
+              color = InkSecondary
             ),
             modifier = Modifier
               .sectionEntrance(delayMs = 80)
@@ -878,7 +840,7 @@ fun HomeScreen(
             if (index < todayHabits.size - 1) {
               HorizontalDivider(
                 thickness = 0.5.dp,
-                color = Color(0xFF292929),
+                color = CardBorder,
                 modifier = Modifier.padding(start = 44.dp)
               )
             }
@@ -906,7 +868,7 @@ fun HomeScreen(
                   fontSize = 11.sp,
                   fontWeight = FontWeight.Bold,
                   letterSpacing = 1.5.sp,
-                  color = Color(0xFF929292)
+                  color = InkSecondary
                 )
               )
               Text(
@@ -947,7 +909,7 @@ fun HomeScreen(
                 )
               }
               if (index < scheduledTasks.take(4).size - 1) {
-                HorizontalDivider(thickness = 0.5.dp, color = Color(0xFF292929))
+                HorizontalDivider(thickness = 0.5.dp, color = CardBorder)
               }
             }
           }
@@ -1072,7 +1034,7 @@ fun TaskItemCard(
           text = categoryAndTime,
           style = TextStyle(
             fontSize = 12.sp,
-            color = Color(0xFF929292)
+            color = InkSecondary
           )
         )
 
@@ -1113,7 +1075,7 @@ fun TaskItemCard(
         Box(
           modifier = Modifier
             .size(40.dp)
-            .border(1.dp, Color(0xFF292929), CircleShape)
+            .border(1.dp, CardBorder, CircleShape)
             .clip(CircleShape)
             .clickable { onClick() },
           contentAlignment = Alignment.Center
@@ -1177,9 +1139,11 @@ fun TaskGridCard(
       .fillMaxWidth()
       .alpha(cardAlpha)
       .animateContentSize(animationSpec = spring(dampingRatio = 0.75f, stiffness = 420f))
-      .background(Color(0xFF1A1A1A), RoundedCornerShape(14.dp))
-      .border(0.75.dp, Color(0xFF292929), RoundedCornerShape(14.dp))
-      .clip(RoundedCornerShape(14.dp))
+      .fluidLensedGlass(
+        shape = RoundedCornerShape(OuterCornerRadius),
+        borderWidth = 0.85.dp
+      )
+      .clip(RoundedCornerShape(OuterCornerRadius))
       .clickable { onClick() }
       .testTag("task_grid_card_${task.id}")
   ) {
@@ -1273,9 +1237,11 @@ fun HabitGridCard(
     modifier = modifier
       .fillMaxWidth()
       .alpha(cardAlpha)
-      .background(Color(0xFF1A1A1A), RoundedCornerShape(14.dp))
-      .border(0.75.dp, Color(0xFF292929), RoundedCornerShape(14.dp))
-      .clip(RoundedCornerShape(14.dp))
+      .fluidLensedGlass(
+        shape = RoundedCornerShape(OuterCornerRadius),
+        borderWidth = 0.85.dp
+      )
+      .clip(RoundedCornerShape(OuterCornerRadius))
       .clickable { onClick() }
   ) {
     Column(
@@ -1323,7 +1289,7 @@ fun HabitGridCard(
               modifier = Modifier
                 .height(28.dp)
                 .background(InkSecondary.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
-                .border(1.dp, Color(0xFF292929), RoundedCornerShape(14.dp))
+                .border(1.dp, CardBorder, RoundedCornerShape(14.dp))
                 .clip(RoundedCornerShape(14.dp))
                 .clickable { onToggle() }
                 .padding(horizontal = 8.dp, vertical = 4.dp),
@@ -1456,7 +1422,7 @@ fun HabitItemCard(
         text = subtitleText,
         style = TextStyle(
           fontSize = 13.sp,
-          color = Color(0xFF929292)
+          color = InkSecondary
         )
       )
     }
@@ -1466,7 +1432,7 @@ fun HabitItemCard(
         Box(
           modifier = Modifier
             .size(48.dp)
-            .border(1.2.dp, Color(0xFF292929), CircleShape)
+            .border(1.2.dp, CardBorder, CircleShape)
             .clip(CircleShape)
             .clickable { onClick() },
           contentAlignment = Alignment.Center
@@ -1504,7 +1470,7 @@ fun HabitItemCard(
           modifier = Modifier
             .height(48.dp)
             .background(InkSecondary.copy(alpha = 0.10f), RoundedCornerShape(17.dp))
-            .border(1.2.dp, Color(0xFF292929), RoundedCornerShape(17.dp))
+            .border(1.2.dp, CardBorder, RoundedCornerShape(17.dp))
             .clip(RoundedCornerShape(17.dp))
             .clickable { onToggle() }
             .padding(horizontal = 10.dp, vertical = 6.dp),

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export const DEFAULT_RELEASE = { versionName: "3.2.0", versionCode: 104 };
+export const DEFAULT_RELEASE = { versionName: "3.3.0", versionCode: 105 };
 
 export type ReleaseInfo = {
   version: string;

@@ -622,13 +622,14 @@ fun MainApp(
                 }
               }
 
-              // Clean Material 3 Floating Action Button (Add)
+              // Floating Liquid Glass Action Button (Quick Create)
               AppFloatingAddButton(
                 onClick = { navController.navigate(AppNavDestination.QuickCreate) },
+                isOpen = navController.activeOverlay is AppNavOverlay.QuickCreate,
                 modifier = Modifier.align(Alignment.BottomEnd)
               )
 
-              // Clean Material 3 Capsule Navigation Dock
+              // Floating Liquid Glass Capsule Navigation Dock
               AppNavigationBar(
                 destinations = destinations,
                 selectedTab = navController.selectedTab,
@@ -638,6 +639,8 @@ fun MainApp(
                     navController.switchTab(targetIndex)
                   }
                 },
+                hazeState = hazeState,
+                externalPageOffsetProvider = pageOffsetProvider,
                 modifier = Modifier.align(Alignment.BottomCenter)
               )
             }

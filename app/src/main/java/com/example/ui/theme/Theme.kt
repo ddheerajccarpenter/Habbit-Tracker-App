@@ -16,12 +16,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 
 // =========================================================================
-// M3 Refined Geometry System (Controlled, non-oversized corner radii)
+// Standardized TDlxHT 20dp Outer / 12dp Inner Liquid Glass Geometry System
 // =========================================================================
-val OuterCornerRadius = 14.dp
-val InnerCornerRadius = 8.dp
-val OuterCornerShape = RoundedCornerShape(14.dp)
-val InnerCornerShape = RoundedCornerShape(8.dp)
+val OuterCornerRadius = 20.dp
+val InnerCornerRadius = 12.dp
+val OuterCornerShape = RoundedCornerShape(20.dp)
+val InnerCornerShape = RoundedCornerShape(12.dp)
 val FloatingDockShape = CircleShape
 val PlusButtonShape = CircleShape
 

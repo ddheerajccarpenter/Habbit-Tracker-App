@@ -1031,7 +1031,7 @@ fun ToolRunnerModal(
                   Icon(
                     imageVector = Icons.Default.ContentCopy,
                     contentDescription = "Copy Result",
-                    tint = Color.White,
+                    tint = if (LocalAppColors.current.isDark) LocalAppColors.current.paperBackground else Color.White,
                     modifier = Modifier.size(18.dp)
                   )
                 }
