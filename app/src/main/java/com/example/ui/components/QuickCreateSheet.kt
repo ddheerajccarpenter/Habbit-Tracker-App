@@ -44,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.horizontalScroll
@@ -63,27 +64,39 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.example.ui.motion.AppleMotionSpecs
+import com.example.ui.motion.projectMomentum
+import com.example.ui.motion.rubberBand
 import com.example.ui.navigation.PredictiveBackGestureState
 import com.example.ui.navigation.PredictiveBackTarget
 import com.example.ui.theme.LocalAppColors
 import com.example.ui.theme.StrongFontFamily
 import com.example.util.VibrationHelper
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /**
- * Authentic iOS 26 Liquid Glass Morphing Menu Container.
- *
- * Adheres to `/liquid-glass-design` patterns:
- * - In-layout morphing container that seamlessly surfaces from the action button.
- * - Directional specular rim bevels & authentic frosted glass translucency.
- * - Predictive Back gesture integration: smoothly translates downward and fades out as user swipes back.
+ * Apple Design + DesignBookmark Dynamic Menu / Quick Create Morphing Sheet.
+ * - Anchors TransformOrigin to the bottom-right FAB trigger rather than fading flatly from center.
+ * - Interruptible 1:1 vertical drag-to-dismiss with upward rubber-banding and velocity momentum projection.
+ * - Staggered item entrance and Predictive Back gesture integration.
  */
 @Composable
 fun QuickCreateMenu(
@@ -102,18 +115,30 @@ fun QuickCreateMenu(
   val density = LocalDensity.current
   val colors = LocalAppColors.current
   val isDark = colors.isDark
+  val reduceMotion = remember { isReducedMotionEnabled(context) }
+  val scope = rememberCoroutineScope()
 
   val menuShape = RoundedCornerShape(24.dp)
   val isPredictingBack = gestureState?.isPredictingBack == true && gestureState.targetKind == PredictiveBackTarget.OVERLAY
   val gestureProgress = gestureState?.animProgress?.value ?: 0f
 
+  val dragOffsetY = remember { Animatable(0f) }
+  var isDraggingSheet by remember { mutableStateOf(false) }
+  LaunchedEffect(visible) {
+    if (visible) dragOffsetY.snapTo(0f)
+  }
+
+  val dismissThresholdPx = with(density) { 112.dp.toPx() }
+  val dragFraction = (dragOffsetY.value / (dismissThresholdPx * 2.2f)).coerceIn(0f, 1f)
+  val combinedProgress = maxOf(gestureProgress, dragFraction)
+
   val animatedScrimAlpha by animateFloatAsState(
     targetValue = if (visible) 0.38f else 0f,
-    animationSpec = tween(180),
+    animationSpec = if (reduceMotion) androidx.compose.animation.core.snap() else tween(180),
     label = "scrimAlpha"
   )
-  val scrimAlpha = if (isPredictingBack) {
-    (0.38f * (1f - gestureProgress)).coerceIn(0f, 0.38f)
+  val scrimAlpha = if (isPredictingBack || isDraggingSheet || dragOffsetY.value > 1f) {
+    (0.38f * (1f - combinedProgress)).coerceIn(0f, 0.38f)
   } else {
     animatedScrimAlpha
   }
@@ -142,20 +167,22 @@ fun QuickCreateMenu(
           }
       )
 
-      // 2. Liquid Glass Card Container
-      val translationYPx = with(density) { (220.dp * gestureProgress).toPx() }
-      val activeScale = if (isPredictingBack) (1f - gestureProgress * 0.12f).coerceIn(0.88f, 1f) else 1f
-      val activeAlpha = if (isPredictingBack) ((1f - gestureProgress * 1.3f)).coerceIn(0f, 1f) else 1f
+      // 2. Liquid Glass Card Container with anchored FAB origin + 1:1 vertical drag-to-dismiss
+      val translationYPx = with(density) { (220.dp * gestureProgress).toPx() } + dragOffsetY.value
+      val activeScale = (1f - combinedProgress * 0.12f).coerceIn(0.88f, 1f)
+      val activeAlpha = (1f - combinedProgress * 1.15f).coerceIn(0f, 1f)
 
       AnimatedVisibility(
         visible = visible,
         enter = scaleIn(
-          initialScale = 0.82f,
-          animationSpec = spring(dampingRatio = 0.76f, stiffness = 460f)
-        ) + fadeIn(tween(160)),
+          initialScale = 0.72f,
+          transformOrigin = TransformOrigin(0.88f, 0.88f),
+          animationSpec = AppleMotionSpecs.MenuReveal
+        ) + fadeIn(tween(150)),
         exit = scaleOut(
-          targetScale = 0.88f,
-          animationSpec = tween(140)
+          targetScale = 0.78f,
+          transformOrigin = TransformOrigin(0.88f, 0.88f),
+          animationSpec = AppleMotionSpecs.MenuReveal
         ) + fadeOut(tween(120))
       ) {
         Box(
@@ -169,6 +196,64 @@ fun QuickCreateMenu(
               alpha = activeAlpha
               shape = menuShape
               clip = false
+            }
+            .pointerInput(dismissThresholdPx) {
+              val tracker = VelocityTracker()
+              val touchSlop = viewConfiguration.touchSlop
+              awaitEachGesture {
+                tracker.resetTracking()
+                val down = awaitFirstDown(requireUnconsumed = false)
+                val startY = down.position.y
+                val startX = down.position.x
+                var movedVertically = false
+                try {
+                  while (true) {
+                    val event = awaitPointerEvent()
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if (change.changedToUpIgnoreConsumed()) {
+                      if (movedVertically) change.consume()
+                      break
+                    }
+                    if (change.positionChanged()) {
+                      tracker.addPointerInputChange(change)
+                      val dy = change.position.y - startY
+                      val dx = change.position.x - startX
+                      if (!movedVertically && abs(dy) > touchSlop && abs(dy) > abs(dx)) {
+                        movedVertically = true
+                        isDraggingSheet = true
+                      }
+                      if (movedVertically) {
+                        change.consume()
+                        val targetY = if (dy < 0f) {
+                          rubberBand(dy, dimension = 180f, constant = 0.55f)
+                        } else {
+                          dy
+                        }
+                        scope.launch { dragOffsetY.snapTo(targetY) }
+                      }
+                    }
+                  }
+                } finally {
+                  val wasDragging = isDraggingSheet
+                  isDraggingSheet = false
+                  if (wasDragging) {
+                    val velY = tracker.calculateVelocity().y
+                    val projectedY = projectMomentum(dragOffsetY.value, velY, decelerationRate = 0.993f)
+                    if (projectedY > dismissThresholdPx) {
+                      VibrationHelper.tick(context)
+                      onDismissRequest()
+                    } else {
+                      scope.launch {
+                        dragOffsetY.animateTo(
+                          0f,
+                          AppleMotionSpecs.SheetThrow,
+                          initialVelocity = velY
+                        )
+                      }
+                    }
+                  }
+                }
+              }
             }
             .clip(menuShape)
         ) {
@@ -375,12 +460,13 @@ fun QuickCreateMenu(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Action 1: New Task
+            // Action 1: New Task (Dynamic Menu staggered rise)
             LiquidGlassMenuItem(
               icon = Icons.Rounded.Checklist,
               title = "New Task",
               subtitle = "Actionable to-do with due dates & subtasks",
               isDark = isDark,
+              index = 0,
               onClick = {
                 VibrationHelper.tick(context)
                 onNewTask()
@@ -395,6 +481,7 @@ fun QuickCreateMenu(
               title = "New Habit",
               subtitle = "Track daily routines & maintain momentum",
               isDark = isDark,
+              index = 1,
               onClick = {
                 VibrationHelper.tick(context)
                 onNewHabit()
@@ -409,6 +496,7 @@ fun QuickCreateMenu(
               title = "Short-term Task",
               subtitle = "Stored locally • Auto-clears when complete",
               isDark = isDark,
+              index = 2,
               onClick = {
                 VibrationHelper.tick(context)
                 onShortTermTask()
@@ -424,6 +512,7 @@ fun QuickCreateMenu(
                 title = "Productivity Calculators",
                 subtitle = "15 practical offline tools & finance helpers",
                 isDark = isDark,
+                index = 3,
                 onClick = {
                   VibrationHelper.tick(context)
                   onOpenTools()
@@ -443,19 +532,37 @@ private fun LiquidGlassMenuItem(
   title: String,
   subtitle: String,
   isDark: Boolean,
+  index: Int = 0,
   onClick: () -> Unit,
   modifier: Modifier = Modifier
 ) {
+  val context = LocalContext.current
+  val reduceMotion = remember { isReducedMotionEnabled(context) }
+  val density = LocalDensity.current
+  val riseProgress = remember { Animatable(if (reduceMotion) 1f else 0f) }
+
+  LaunchedEffect(index, reduceMotion) {
+    if (!reduceMotion) {
+      delay(index * 36L)
+      riseProgress.animateTo(1f, AppleMotionSpecs.MenuReveal)
+    }
+  }
+
   val itemShape = RoundedCornerShape(16.dp)
   val itemBg = if (isDark) {
     Color.White.copy(alpha = 0.07f)
   } else {
     Color.White.copy(alpha = 0.70f)
   }
+  val riseOffsetPx = with(density) { ((1f - riseProgress.value) * 14.dp.toPx()) }
 
   Box(
     modifier = modifier
       .fillMaxWidth()
+      .graphicsLayer {
+        alpha = riseProgress.value.coerceIn(0f, 1f)
+        translationY = riseOffsetPx
+      }
       .bounceClick { onClick() }
       .background(itemBg, itemShape)
       .liquidGlassRim(itemShape, isDark, 0.75.dp)

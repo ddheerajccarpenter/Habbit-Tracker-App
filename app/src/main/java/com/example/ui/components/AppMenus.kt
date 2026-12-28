@@ -74,6 +74,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.example.ui.components.LiquidGlassIconButton
+import com.example.ui.motion.AppleMotionSpecs
 import com.example.ui.theme.AccentRed
 import com.example.ui.theme.CardBorder
 import com.example.ui.theme.InkMuted
@@ -281,7 +282,7 @@ fun LiquidGlassMenu(
       popupPositionProvider = positionProvider,
       onDismissRequest = {
         coroutineScope.launch {
-          animProgress.animateTo(0f, spring(dampingRatio = 0.66f, stiffness = 480f))
+          animProgress.animateTo(0f, AppleMotionSpecs.MenuReveal)
           onDismissRequest()
         }
       },
@@ -379,13 +380,13 @@ fun LiquidGlassMenu(
                     if (!selItem.disabled) {
                       VibrationHelper.tick(context)
                       coroutineScope.launch {
-                        animProgress.animateTo(0f, spring(dampingRatio = 0.66f, stiffness = 480f))
+                        animProgress.animateTo(0f, AppleMotionSpecs.MenuReveal)
                         selItem.onSelect()
                       }
                     }
                   } else {
                     coroutineScope.launch {
-                      animProgress.animateTo(0f, spring(dampingRatio = 0.66f, stiffness = 480f))
+                      animProgress.animateTo(0f, AppleMotionSpecs.MenuReveal)
                       onDismissRequest()
                     }
                   }
@@ -440,7 +441,7 @@ fun LiquidGlassMenu(
                 ) {
                   VibrationHelper.tick(context)
                   coroutineScope.launch {
-                    animProgress.animateTo(0f, spring(dampingRatio = 0.66f, stiffness = 480f))
+                    animProgress.animateTo(0f, AppleMotionSpecs.MenuReveal)
                     item.onSelect()
                   }
                 }

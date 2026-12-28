@@ -3,11 +3,20 @@ package com.example.ui.screens.habits
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.window.Dialog
+import com.example.ui.components.GlassJellySlider
+import com.example.ui.motion.AppleMotionSpecs
+import com.example.ui.motion.AppleOdometerText
 import com.example.ui.theme.StrongFontFamily
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -427,95 +436,117 @@ fun HabitDetailEditScreen(
           cornerRadius = 14.dp,
           borderWidth = 0.75.dp
         ) {
-          Row(
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(horizontal = 16.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-          ) {
-            Column {
-              Text(
-                text = "DAILY TARGET",
-                style = TextStyle(
-                  fontSize = 10.sp,
-                  fontWeight = FontWeight.Bold,
-                  letterSpacing = 1.sp,
-                  color = InkSecondary
-                )
-              )
-              Spacer(modifier = Modifier.height(2.dp))
-              Text(
-                text = "${targetValue.toInt()} $targetUnit",
-                style = TextStyle(
-                  fontSize = 16.sp,
-                  fontWeight = FontWeight.Bold,
-                  color = InkPrimary
-                )
-              )
-            }
-
+          Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
             Row(
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(8.dp)
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically
             ) {
-              // Decrement button
-              Box(
-                modifier = Modifier
-                  .size(48.dp)
-                  .border(1.2.dp, CardBorder, CircleShape)
-                  .clip(CircleShape)
-                  .bounceClick(scaleDown = 0.88f) {
-                    if (targetValue > 1f) {
-                      targetValue -= 1f
-                      val count = targetValue.toInt()
-                      if (reminderTimes.size > count) {
-                        reminderTimes = reminderTimes.take(count)
-                      }
-                    }
-                  }
-                  .testTag("target_minus_btn"),
-                contentAlignment = Alignment.Center
-              ) {
-                Icon(
-                  imageVector = Icons.Default.Remove,
-                  contentDescription = "Decrease",
-                  tint = InkPrimary,
-                  modifier = Modifier.size(18.dp)
+              Column {
+                Text(
+                  text = "DAILY TARGET",
+                  style = TextStyle(
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp,
+                    color = InkSecondary
+                  )
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                AppleOdometerText(
+                  value = targetValue.toInt(),
+                  suffix = " $targetUnit",
+                  style = TextStyle(
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = InkPrimary
+                  )
                 )
               }
 
-              Text(
-                text = "${targetValue.toInt()}",
-                style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = InkPrimary)
-              )
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+              ) {
+                // Decrement button
+                Box(
+                  modifier = Modifier
+                    .size(48.dp)
+                    .border(1.2.dp, CardBorder, CircleShape)
+                    .clip(CircleShape)
+                    .bounceClick(scaleDown = 0.88f) {
+                      if (targetValue > 1f) {
+                        targetValue -= 1f
+                        val count = targetValue.toInt()
+                        if (reminderTimes.size > count) {
+                          reminderTimes = reminderTimes.take(count)
+                        }
+                      }
+                    }
+                    .testTag("target_minus_btn"),
+                  contentAlignment = Alignment.Center
+                ) {
+                  Icon(
+                    imageVector = Icons.Default.Remove,
+                    contentDescription = "Decrease",
+                    tint = InkPrimary,
+                    modifier = Modifier.size(18.dp)
+                  )
+                }
 
-              // Increment button
-              Box(
-                modifier = Modifier
-                  .size(48.dp)
-                  .border(1.2.dp, CardBorder, CircleShape)
-                  .clip(CircleShape)
-                  .bounceClick(scaleDown = 0.88f) {
-                    targetValue += 1f
-                    val count = targetValue.toInt()
-                    val updatedList = reminderTimes.toMutableList()
-                    while (updatedList.size < count) {
-                      updatedList.add(getDefaultTimeForSession(updatedList.size, count))
+                AppleOdometerText(
+                  value = targetValue.toInt(),
+                  style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = InkPrimary)
+                )
+
+                // Increment button
+                Box(
+                  modifier = Modifier
+                    .size(48.dp)
+                    .border(1.2.dp, CardBorder, CircleShape)
+                    .clip(CircleShape)
+                    .bounceClick(scaleDown = 0.88f) {
+                      targetValue += 1f
+                      val count = targetValue.toInt()
+                      val updatedList = reminderTimes.toMutableList()
+                      while (updatedList.size < count) {
+                        updatedList.add(getDefaultTimeForSession(updatedList.size, count))
+                      }
+                      reminderTimes = updatedList
+                    }
+                    .testTag("target_plus_btn"),
+                  contentAlignment = Alignment.Center
+                ) {
+                  Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Increase",
+                    tint = InkPrimary,
+                    modifier = Modifier.size(18.dp)
+                  )
+                }
+              }
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+            GlassJellySlider(
+              value = targetValue.coerceIn(1f, 12f),
+              valueRange = 1f..12f,
+              onValueChange = { raw ->
+                val snapped = raw.roundToInt().coerceIn(1, 12)
+                if (snapped != targetValue.toInt()) {
+                  targetValue = snapped.toFloat()
+                  val updatedList = reminderTimes.toMutableList()
+                  if (updatedList.size > snapped) {
+                    reminderTimes = updatedList.take(snapped)
+                  } else {
+                    while (updatedList.size < snapped) {
+                      updatedList.add(getDefaultTimeForSession(updatedList.size, snapped))
                     }
                     reminderTimes = updatedList
                   }
-                  .testTag("target_plus_btn"),
-                contentAlignment = Alignment.Center
-              ) {
-                Icon(
-                  imageVector = Icons.Default.Add,
-                  contentDescription = "Increase",
-                  tint = InkPrimary,
-                  modifier = Modifier.size(18.dp)
-                )
+                }
               }
-            }
+            )
           }
         }
 
@@ -634,7 +665,12 @@ fun HabitDetailEditScreen(
                 )
               }
 
-              if (reminderEnabled) {
+              AnimatedVisibility(
+                visible = reminderEnabled,
+                enter = expandVertically(animationSpec = spring(dampingRatio = 0.92f, stiffness = 360f)) + fadeIn(),
+                exit = shrinkVertically(animationSpec = spring(dampingRatio = 1.0f, stiffness = 400f)) + fadeOut()
+              ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                 Spacer(modifier = Modifier.height(12.dp))
                 for (sessionIdx in 0 until sessionCount) {
                   val sessionTime = reminderTimes.getOrNull(sessionIdx) ?: getDefaultTimeForSession(sessionIdx, sessionCount)
@@ -698,6 +734,7 @@ fun HabitDetailEditScreen(
                       }
                     }
                   }
+                }
                 }
               }
             }

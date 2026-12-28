@@ -68,6 +68,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -88,6 +90,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.example.AppDestination
 import com.example.ui.glass.PILL_LENS_SHADER
+import com.example.ui.motion.AppleMotionSpecs
+import com.example.ui.motion.AppleOdometerText
+import com.example.ui.motion.areaPreservingStretch
+import com.example.ui.motion.instantPointerScale
+import com.example.ui.motion.nearestSlotIndex
+import com.example.ui.motion.projectMomentum
+import com.example.ui.motion.rubberClamp
 import com.example.ui.theme.CanonicalCanvasSecondaryDark
 import com.example.ui.theme.CocaNoir
 import com.example.ui.theme.LocalAppColors
@@ -102,15 +111,14 @@ import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import dev.chrisbanes.haze.HazeState
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 private const val PILL_WIDTH_RATIO = 0.84f
 private const val NAV_PILL_LIFT_SCALE = 0.16f
-private const val NAV_LIFT_HOLD_MS = 140L
 
 @Composable
 fun MaterialSurface(
@@ -251,16 +259,23 @@ fun MaterialSegmentedControl(
     var isDragging by remember { mutableStateOf(false) }
     var isPressed by remember { mutableStateOf(false) }
     var dragTargetPos by remember { mutableFloatStateOf(clampedIndex.toFloat()) }
+    var dragReleaseVelocitySlots by remember { mutableFloatStateOf(0f) }
+    var liveVelocitySlots by remember { mutableFloatStateOf(0f) }
     var lastHapticIndex by remember { mutableIntStateOf(clampedIndex) }
+    val segScope = rememberCoroutineScope()
 
     LaunchedEffect(clampedIndex, isDragging, reduceMotion) {
         if (!isDragging) {
             if (reduceMotion) {
                 indicatorPos.snapTo(clampedIndex.toFloat())
+                dragReleaseVelocitySlots = 0f
             } else {
+                val initVel = dragReleaseVelocitySlots
+                dragReleaseVelocitySlots = 0f
                 indicatorPos.animateTo(
                     targetValue = clampedIndex.toFloat(),
-                    animationSpec = spring(dampingRatio = 0.68f, stiffness = 560f)
+                    animationSpec = if (abs(initVel) > 0.25f) AppleMotionSpecs.MomentumThrow else AppleMotionSpecs.SegmentedSlide,
+                    initialVelocity = initVel
                 )
             }
         }
@@ -268,31 +283,29 @@ fun MaterialSegmentedControl(
 
     val actionProgress by animateFloatAsState(
         targetValue = if (!reduceMotion && (isDragging || isPressed)) 1f else 0f,
-        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.72f, stiffness = 500f),
+        animationSpec = if (reduceMotion) snap() else AppleMotionSpecs.Press,
         label = "segmentedActionProgress"
     )
 
-    var jiggleOffset by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(isDragging) {
         if (!isDragging) {
-            jiggleOffset = 0f
+            liveVelocitySlots = 0f
             return@LaunchedEffect
         }
         var lastNanos = withFrameNanos { it }
-        var elapsed = 0f
         while (isDragging) {
             var nextPos: Float? = null
             withFrameNanos { now ->
-                val dt = ((now - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.05f)
+                val dt = ((now - lastNanos) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
                 lastNanos = now
-                elapsed += dt
-                jiggleOffset = kotlin.math.sin(elapsed * 26f) * 1.4f * actionProgress
-                val factor = if (reduceMotion) 1f else 1f - exp(-dt * 38f)
-                nextPos = indicatorPos.value + (dragTargetPos - indicatorPos.value) * factor
+                val factor = if (reduceMotion) 1f else 1f - exp(-dt * 42f)
+                val delta = dragTargetPos - indicatorPos.value
+                nextPos = indicatorPos.value + delta * factor
+                liveVelocitySlots = ((nextPos ?: indicatorPos.value) - indicatorPos.value) / dt
             }
             nextPos?.let { indicatorPos.snapTo(it) }
         }
-        jiggleOffset = 0f
+        liveVelocitySlots = 0f
     }
 
     val lensShader = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -353,8 +366,13 @@ fun MaterialSegmentedControl(
         }
 
         val currentVisualSlot = if (isRtl) (items.size - 1 - indicatorPos.value) else indicatorPos.value
-        val stretch = if (reduceMotion) 1f else (1f + abs(dragTargetPos - indicatorPos.value) * 0.12f).coerceIn(1f, 1.24f)
-        val liftScale = 1f + 0.08f * actionProgress
+        val activeSpeedPx = (abs(liveVelocitySlots) * slotWidthPx) + (abs(indicatorPos.velocity) * slotWidthPx)
+        val (stretchMajor, stretchMinor) = if (reduceMotion) {
+            1f to 1f
+        } else {
+            areaPreservingStretch(activeSpeedPx, maxStretch = 0.22f, velocityScale = 1400f)
+        }
+        val liftScale = 1f + 0.07f * actionProgress
 
         Box(
             modifier = Modifier
@@ -370,9 +388,9 @@ fun MaterialSegmentedControl(
                     highlight = { Highlight.Default.copy(alpha = 0.25f + 0.45f * actionProgress) },
                     innerShadow = { InnerShadow(radius = 4.dp, alpha = 0.12f) },
                     layerBlock = {
-                        translationX = startInsetPx + currentVisualSlot * slotWidthPx + jiggleOffset
-                        scaleX = stretch * liftScale
-                        scaleY = liftScale
+                        translationX = startInsetPx + currentVisualSlot * slotWidthPx
+                        scaleX = stretchMajor * liftScale
+                        scaleY = stretchMinor * liftScale
                         shadowElevation = (3.dp.toPx() + 6.dp.toPx() * actionProgress)
                         spotShadowColor = if (isDark) Color.Black.copy(alpha = 0.50f) else CocaNoir.copy(alpha = 0.16f)
                         ambientShadowColor = if (isDark) Color.Black.copy(alpha = 0.22f) else CocaNoir.copy(alpha = 0.08f)
@@ -395,32 +413,60 @@ fun MaterialSegmentedControl(
                 .selectableGroup()
                 .pointerInput(items.size, isRtl) {
                     val sideInsetPx = sideInset.toPx()
+                    val tracker = VelocityTracker()
+                    var grabOffsetPx = 0f
                     detectHorizontalDragGestures(
                         onDragStart = { offset ->
+                            tracker.resetTracking()
                             isPressed = true
                             isDragging = true
-                            val rawPos = ((offset.x - sideInsetPx) / slotWidthPx - 0.5f).coerceIn(0f, (items.size - 1).toFloat())
+                            // Respect where on the active pill the user grabbed so there is no snap-to-center jump
+                            val pillCenterPx = sideInsetPx + (if (isRtl) (items.size - 1 - indicatorPos.value) else indicatorPos.value + 0.5f) * slotWidthPx +
+                                (if (isRtl) -0.5f * slotWidthPx else 0f)
+                            val rawDelta = offset.x - pillCenterPx
+                            grabOffsetPx = if (abs(rawDelta) <= slotWidthPx * 0.65f) rawDelta else 0f
+                            val rawPos = ((offset.x - grabOffsetPx - sideInsetPx) / slotWidthPx - 0.5f)
                             val logical = if (isRtl) (items.size - 1) - rawPos else rawPos
-                            dragTargetPos = logical
+                            dragTargetPos = rubberClamp(logical, 0f, (items.size - 1).toFloat(), dimension = 0.45f)
                             lastHapticIndex = logical.roundToInt().coerceIn(0, items.lastIndex)
                         },
                         onDragEnd = {
+                            val velPx = tracker.calculateVelocity().x
+                            val signedLogicalVel = (if (isRtl) -velPx else velPx) / slotWidthPx
+                            val projectedSlot = projectMomentum(
+                                position = dragTargetPos,
+                                velocityPerSecond = signedLogicalVel,
+                                decelerationRate = 0.992f
+                            )
+                            val finalIdx = nearestSlotIndex(projectedSlot, items.size)
+                            dragReleaseVelocitySlots = signedLogicalVel
                             isDragging = false
                             isPressed = false
-                            val finalIdx = dragTargetPos.roundToInt().coerceIn(0, items.lastIndex)
                             HapticManager.sliderSnap(context)
-                            selectItem(finalIdx)
+                            if (finalIdx == clampedIndex && !reduceMotion) {
+                                segScope.launch {
+                                    indicatorPos.animateTo(
+                                        targetValue = clampedIndex.toFloat(),
+                                        animationSpec = AppleMotionSpecs.MomentumThrow,
+                                        initialVelocity = signedLogicalVel
+                                    )
+                                }
+                            } else {
+                                selectItem(finalIdx)
+                            }
                         },
                         onDragCancel = {
+                            dragReleaseVelocitySlots = 0f
                             isDragging = false
                             isPressed = false
                         },
                         onHorizontalDrag = { change, _ ->
                             change.consume()
-                            val rawPos = ((change.position.x - sideInsetPx) / slotWidthPx - 0.5f).coerceIn(0f, (items.size - 1).toFloat())
+                            tracker.addPointerInputChange(change)
+                            val rawPos = ((change.position.x - grabOffsetPx - sideInsetPx) / slotWidthPx - 0.5f)
                             val logical = if (isRtl) (items.size - 1) - rawPos else rawPos
-                            dragTargetPos = logical
-                            val hovered = logical.roundToInt().coerceIn(0, items.lastIndex)
+                            dragTargetPos = rubberClamp(logical, 0f, (items.size - 1).toFloat(), dimension = 0.45f)
+                            val hovered = dragTargetPos.roundToInt().coerceIn(0, items.lastIndex)
                             if (hovered != lastHapticIndex) {
                                 lastHapticIndex = hovered
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -705,10 +751,12 @@ fun LiquidGlassNavigationDock(
 
     var isDragging by remember { mutableStateOf(false) }
     var isPressed by remember { mutableStateOf(false) }
-    var isLifted by remember { mutableStateOf(false) }
     var dragTargetPos by remember { mutableFloatStateOf(clampedTab.toFloat()) }
+    var dockNudgeTargetPx by remember { mutableFloatStateOf(0f) }
+    var dragReleaseVelPx by remember { mutableFloatStateOf(0f) }
     var lastHapticIndex by remember { mutableIntStateOf(clampedTab) }
     val tapPopAnim = remember { Animatable(0f) }
+    val dockNudgeX = remember { Animatable(0f) }
     val travelingShineAnim = remember { Animatable(0f) }
 
     LaunchedEffect(clampedTab) {
@@ -718,20 +766,21 @@ fun LiquidGlassNavigationDock(
         }
     }
 
-    LaunchedEffect(isPressed, isDragging) {
-        if (isDragging) {
-            isLifted = true
-        } else if (isPressed) {
-            delay(NAV_LIFT_HOLD_MS)
-            if (isPressed) isLifted = true
+    LaunchedEffect(dockNudgeTargetPx, isDragging, reduceMotion) {
+        if (isDragging && !reduceMotion) {
+            dockNudgeX.snapTo(dockNudgeTargetPx)
+        } else if (reduceMotion) {
+            dockNudgeX.snapTo(0f)
         } else {
-            isLifted = false
+            dockNudgeX.animateTo(0f, AppleMotionSpecs.MomentumThrow)
         }
     }
 
+    // Apple Design §1: Respond immediately on pointer-down without artificial hold delays
+    val isLifted = isDragging || isPressed
     val lift by animateFloatAsState(
         targetValue = if (!reduceMotion && isLifted) 1f else 0f,
-        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.72f, stiffness = 480f),
+        animationSpec = if (reduceMotion) snap() else AppleMotionSpecs.Press,
         label = "navDockLift"
     )
 
@@ -747,7 +796,10 @@ fun LiquidGlassNavigationDock(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(58.dp),
+            .height(58.dp)
+            .graphicsLayer {
+                translationX = dockNudgeX.value
+            },
         contentAlignment = Alignment.CenterStart
     ) {
         val sideInset = 4.dp
@@ -770,14 +822,18 @@ fun LiquidGlassNavigationDock(
             val targetLeft = visualPos * slotWidthPx + startInsetPx
             val targetRight = targetLeft + pillWidthPx
             if (reduceMotion || (externalPageOffsetProvider != null && abs(pos - clampedTab) > 0.005f)) {
+                dragReleaseVelPx = 0f
                 leftEdge.snapTo(targetLeft)
                 rightEdge.snapTo(targetRight)
             } else {
+                val initVelPx = dragReleaseVelPx
+                dragReleaseVelPx = 0f
                 val movingRight = targetLeft > leftEdge.value
-                val lead = spring<Float>(dampingRatio = 0.62f, stiffness = 900f)
-                val trail = spring<Float>(dampingRatio = 0.85f, stiffness = 340f)
-                launch { leftEdge.animateTo(targetLeft, if (movingRight) trail else lead) }
-                launch { rightEdge.animateTo(targetRight, if (movingRight) lead else trail) }
+                // DesignBookmark Rubber Dock: leading edge leads fast, trailing edge stretches lazily
+                val lead = AppleMotionSpecs.DockLead
+                val trail = AppleMotionSpecs.DockTrail
+                launch { leftEdge.animateTo(targetLeft, if (movingRight) trail else lead, initialVelocity = initVelPx) }
+                launch { rightEdge.animateTo(targetRight, if (movingRight) lead else trail, initialVelocity = initVelPx) }
             }
         }
 
@@ -794,8 +850,9 @@ fun LiquidGlassNavigationDock(
                     val targetLeft = visualPos * slotWidthPx + startInsetPx
                     val targetRight = targetLeft + pillWidthPx
                     val movingRight = targetLeft + targetRight > leftEdge.value + rightEdge.value
-                    val fast = 1f - exp(-dt * 42f)
-                    val slow = 1f - exp(-dt * 16f)
+                    // Drag speeds follow DesignBookmark dragLead/dragTrail stiffness ratio (~3.4x)
+                    val fast = 1f - exp(-dt * 48f)
+                    val slow = 1f - exp(-dt * 18f)
                     nextLeft = leftEdge.value + (targetLeft - leftEdge.value) * (if (movingRight) slow else fast)
                     nextRight = rightEdge.value + (targetRight - rightEdge.value) * (if (movingRight) fast else slow)
                 }
@@ -857,10 +914,11 @@ fun LiquidGlassNavigationDock(
                         val l = leftEdge.value
                         val r = rightEdge.value
                         translationX = (l + r) / 2f - pillWidthPx / 2f
-                        val stretch = ((r - l) / pillWidthPx).coerceIn(0.75f, 1.48f)
+                        val stretch = ((r - l) / pillWidthPx).coerceIn(0.80f, 1.48f)
                         val liftScale = 1f + NAV_PILL_LIFT_SCALE * lift + 0.06f * tapPopAnim.value
+                        // Area-preserving stretch: elongated liquid glass narrows smoothly along vertical axis
                         scaleX = stretch * liftScale
-                        scaleY = liftScale
+                        scaleY = (liftScale / sqrt(stretch)).coerceIn(0.78f, 1.24f)
                         shadowElevation = (4.dp.toPx() + 8.dp.toPx() * lift)
                         spotShadowColor = if (isDark) Color.Black.copy(alpha = 0.50f) else CocaNoir.copy(alpha = 0.18f)
                         ambientShadowColor = if (isDark) Color.Black.copy(alpha = 0.20f) else CocaNoir.copy(alpha = 0.08f)
@@ -890,11 +948,18 @@ fun LiquidGlassNavigationDock(
                 .selectableGroup()
                 .pointerInput(totalSlots, isRtl) {
                     val sideInsetPx = sideInset.toPx()
+                    val tracker = VelocityTracker()
                     awaitEachGesture {
+                        tracker.resetTracking()
                         val down = awaitFirstDown(requireUnconsumed = false)
                         isPressed = true
                         var movedFar = false
                         val startX = down.position.x
+                        // Respect grab offset relative to pill center
+                        val currentVisual = if (isRtl) (totalSlots - 1 - clampedTab) else clampedTab
+                        val currentCenterX = sideInsetPx + (currentVisual + 0.5f) * slotWidthPx
+                        val grabOffsetPx = if (abs(startX - currentCenterX) <= slotWidthPx * 0.65f) (startX - currentCenterX) else 0f
+
                         while (true) {
                             val event = awaitPointerEvent()
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
@@ -903,18 +968,22 @@ fun LiquidGlassNavigationDock(
                                 break
                             }
                             if (change.positionChanged()) {
+                                tracker.addPointerInputChange(change)
                                 if (!movedFar && abs(change.position.x - startX) > 10f) {
                                     movedFar = true
                                     isDragging = true
                                 }
                                 if (isDragging) {
                                     change.consume()
-                                    val raw = ((change.position.x - sideInsetPx) / slotWidthPx - 0.5f)
-                                        .coerceIn(0f, (totalSlots - 1).toFloat())
-                                    val logical = if (isRtl) (totalSlots - 1 - raw) else raw
-                                    dragTargetPos = logical
-                                    dragOffsetCallback?.invoke(logical)
-                                    val idx = logical.roundToInt().coerceIn(0, totalSlots - 1)
+                                    val raw = (change.position.x - grabOffsetPx - sideInsetPx) / slotWidthPx - 0.5f
+                                    val logicalRaw = if (isRtl) (totalSlots - 1 - raw) else raw
+                                    val clamped = rubberClamp(logicalRaw, 0f, (totalSlots - 1).toFloat(), dimension = 0.45f)
+                                    dragTargetPos = clamped
+                                    val clampedZeroMax = clamped.coerceIn(0f, (totalSlots - 1).toFloat())
+                                    val overshootVisual = if (isRtl) -(clamped - clampedZeroMax) else (clamped - clampedZeroMax)
+                                    dockNudgeTargetPx = overshootVisual * slotWidthPx * 0.35f
+                                    dragOffsetCallback?.invoke(clampedZeroMax)
+                                    val idx = clampedZeroMax.roundToInt().coerceIn(0, totalSlots - 1)
                                     if (idx != lastHapticIndex) {
                                         lastHapticIndex = idx
                                         HapticManager.sliderSnap(context)
@@ -923,13 +992,30 @@ fun LiquidGlassNavigationDock(
                             }
                         }
                         val wasDragging = isDragging
+                        val velPx = if (wasDragging) tracker.calculateVelocity().x else 0f
+                        dockNudgeTargetPx = 0f
                         isDragging = false
                         isPressed = false
                         if (wasDragging) {
-                            val targetIdx = dragTargetPos.roundToInt().coerceIn(0, totalSlots - 1)
+                            val logicalVelSlots = (if (isRtl) -velPx else velPx) / slotWidthPx
+                            val projectedSlot = projectMomentum(
+                                position = dragTargetPos,
+                                velocityPerSecond = logicalVelSlots,
+                                decelerationRate = 0.992f
+                            )
+                            val targetIdx = nearestSlotIndex(projectedSlot, totalSlots)
+                            dragReleaseVelPx = velPx
                             HapticManager.buttonTap(context)
                             dragReleasedCallback?.invoke(targetIdx)
-                            selectDestination(activeDestinations[targetIdx])
+                            if (targetIdx == clampedTab && !reduceMotion) {
+                                val visualPos = if (isRtl) (totalSlots - 1 - clampedTab) else clampedTab
+                                val tLeft = visualPos * slotWidthPx + startInsetPx
+                                val tRight = tLeft + pillWidthPx
+                                scope.launch { leftEdge.animateTo(tLeft, AppleMotionSpecs.DockTrail, initialVelocity = velPx) }
+                                scope.launch { rightEdge.animateTo(tRight, AppleMotionSpecs.DockLead, initialVelocity = velPx) }
+                            } else {
+                                selectDestination(activeDestinations[targetIdx])
+                            }
                         }
                     }
                 },
@@ -982,14 +1068,21 @@ fun LiquidGlassNavItem(
         animationSpec = if (reduceMotion) snap() else tween(durationMillis = 180),
         label = "navIconColor"
     )
-    val iconScale by animateFloatAsState(
-        targetValue = if (isSelected && !reduceMotion) 1.14f else 1.0f,
-        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.58f, stiffness = 420f),
-        label = "navIconScale"
-    )
+    val iconScale = remember { Animatable(if (isSelected && !reduceMotion) 1.12f else 1.0f) }
+    LaunchedEffect(isSelected, reduceMotion) {
+        if (reduceMotion) {
+            iconScale.snapTo(1.0f)
+        } else if (isSelected) {
+            // DesignBookmark Bottom Bar: icon squashes cleanly on pick then pops slightly above 1
+            iconScale.snapTo(0.80f)
+            iconScale.animateTo(1.14f, AppleMotionSpecs.DockPop)
+        } else {
+            iconScale.animateTo(1.0f, AppleMotionSpecs.DefaultUi)
+        }
+    }
     val fillAlpha by animateFloatAsState(
         targetValue = if (isSelected) 1f else 0f,
-        animationSpec = if (reduceMotion) snap() else tween(durationMillis = 180),
+        animationSpec = if (reduceMotion) snap() else AppleMotionSpecs.MenuReveal,
         label = "navIconFillAlpha"
     )
 
@@ -1012,8 +1105,8 @@ fun LiquidGlassNavItem(
             modifier = Modifier
                 .size(24.dp)
                 .graphicsLayer {
-                    scaleX = iconScale
-                    scaleY = iconScale
+                    scaleX = iconScale.value
+                    scaleY = iconScale.value
                 },
             contentAlignment = Alignment.Center
         ) {
@@ -1053,17 +1146,11 @@ fun FloatingLiquidGlassActionButton(
     val hazeState = LocalHazeState.current
     val trackBackdrop = rememberLayerBackdrop()
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
     val reduceMotion = remember { isReducedMotionEnabled(context) }
 
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed && !reduceMotion) 0.92f else 1f,
-        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.65f, stiffness = 500f),
-        label = "fabScale"
-    )
     val rotation by animateFloatAsState(
         targetValue = if (isOpen) 45f else 0f,
-        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.68f, stiffness = 460f),
+        animationSpec = if (reduceMotion) snap() else AppleMotionSpecs.MenuReveal,
         label = "fabRotation"
     )
 
@@ -1073,10 +1160,7 @@ fun FloatingLiquidGlassActionButton(
     Box(
         modifier = modifier
             .size(56.dp)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
+            .instantPointerScale(pressedScale = 0.90f)
             .shadow(
                 elevation = if (isDark) 12.dp else 8.dp,
                 shape = CircleShape,
@@ -1214,8 +1298,9 @@ fun LiquidGlassProgressIndicator(
             }
         }
 
-        Text(
-            text = "${(animatedProgress * 100).toInt()}%",
+        AppleOdometerText(
+            value = (animatedProgress * 100).roundToInt().coerceIn(0, 100),
+            suffix = "%",
             style = TextStyle(
                 fontFamily = StrongFontFamily,
                 fontSize = 15.sp,

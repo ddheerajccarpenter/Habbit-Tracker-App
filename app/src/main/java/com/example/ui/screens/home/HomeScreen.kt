@@ -112,6 +112,7 @@ import com.example.ui.components.fluidLensedGlass
 import com.example.ui.components.paperDotBackground
 import com.example.ui.components.bounceClick
 import com.example.ui.components.sectionEntrance
+import com.example.ui.motion.AnimatedStrikeText
 import com.example.ui.theme.CardBorder
 import com.example.ui.theme.InkMuted
 import com.example.ui.theme.InkPrimary
@@ -1014,13 +1015,14 @@ fun TaskItemCard(
             )
           }
         }
-        Text(
+        AnimatedStrikeText(
           text = task.title,
+          struck = task.isCompleted,
+          activeColor = InkPrimary,
+          struckColor = InkSecondary,
           style = TextStyle(
             fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = textColor,
-            textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None
+            fontWeight = FontWeight.SemiBold
           )
         )
       }
@@ -1193,13 +1195,14 @@ fun TaskGridCard(
 
       Spacer(modifier = Modifier.height(8.dp))
 
-      Text(
+      AnimatedStrikeText(
         text = task.title,
+        struck = task.isCompleted,
+        activeColor = InkPrimary,
+        struckColor = InkSecondary,
         style = TextStyle(
           fontSize = 14.sp,
-          fontWeight = FontWeight.SemiBold,
-          color = textColor,
-          textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None
+          fontWeight = FontWeight.SemiBold
         ),
         maxLines = 2
       )
@@ -1317,13 +1320,14 @@ fun HabitGridCard(
 
       Spacer(modifier = Modifier.height(8.dp))
 
-      Text(
+      AnimatedStrikeText(
         text = habit.name,
+        struck = isCompleted,
+        activeColor = InkPrimary,
+        struckColor = InkMuted,
         style = TextStyle(
           fontSize = 14.sp,
-          fontWeight = FontWeight.SemiBold,
-          color = if (isCompleted) InkMuted else InkPrimary,
-          textDecoration = if (isCompleted) TextDecoration.LineThrough else TextDecoration.None
+          fontWeight = FontWeight.SemiBold
         ),
         maxLines = 2
       )
@@ -1381,13 +1385,14 @@ fun HabitItemCard(
             )
           }
         }
-        Text(
+        AnimatedStrikeText(
           text = habit.name,
+          struck = isCompleted,
+          activeColor = InkPrimary,
+          struckColor = InkSecondary,
           style = TextStyle(
             fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = textColor,
-            textDecoration = if (isCompleted) TextDecoration.LineThrough else TextDecoration.None
+            fontWeight = FontWeight.SemiBold
           )
         )
 

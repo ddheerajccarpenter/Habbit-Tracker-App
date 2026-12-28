@@ -63,6 +63,7 @@ val Typography = Typography(
     fontWeight = FontWeight.Normal,
     fontSize = 24.sp,
     lineHeight = 30.sp,
+    letterSpacing = (-0.25).sp,
     color = Color.Unspecified
   ),
   headlineLarge = TextStyle(
@@ -123,7 +124,7 @@ val Typography = Typography(
     fontWeight = FontWeight.Normal,
     fontSize = 15.sp,
     lineHeight = 21.sp,
-    letterSpacing = (-0.1).sp,
+    letterSpacing = 0.sp,
     color = Color.Unspecified
   ),
   bodyMedium = TextStyle(

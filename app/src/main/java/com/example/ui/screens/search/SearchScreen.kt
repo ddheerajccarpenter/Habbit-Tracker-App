@@ -73,6 +73,7 @@ import com.example.ui.components.bounceClick
 import com.example.ui.components.sectionEntrance
 import com.example.ui.components.staggeredEntrance
 import com.example.ui.components.paperDotBackground
+import com.example.ui.motion.AnimatedStrikeText
 import com.example.ui.theme.AccentTerracotta
 import com.example.ui.theme.LocalAppColors
 import com.example.ui.theme.AccentYellowHighlight
@@ -668,13 +669,14 @@ fun SearchHabitCard(
     ) {
       Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-          Text(
+          AnimatedStrikeText(
             text = habit.name,
+            struck = isCompleted && !isMultiSelectMode,
+            activeColor = InkPrimary,
+            struckColor = InkMuted,
             style = TextStyle(
               fontSize = 16.sp,
-              fontWeight = FontWeight.SemiBold,
-              color = textColor,
-              textDecoration = if (isCompleted && !isMultiSelectMode) TextDecoration.LineThrough else TextDecoration.None
+              fontWeight = FontWeight.SemiBold
             )
           )
 

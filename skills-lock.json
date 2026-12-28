@@ -1,6 +1,18 @@
 {
   "version": 1,
   "skills": {
+    "animate": {
+      "source": "emilkowalski/skills",
+      "sourceType": "github",
+      "skillPath": "skills/animate/SKILL.md",
+      "computedHash": "95f3a4329a661e151509400c3ea2e81c36fa7bb6"
+    },
+    "apple-design": {
+      "source": "emilkowalski/skills",
+      "sourceType": "github",
+      "skillPath": "skills/apple-design/SKILL.md",
+      "computedHash": "2c7cd38f7c24b7300cd4d724ae1179e92fab72bd"
+    },
     "backend-patterns": {
       "source": "affaan-m/ecc",
       "sourceType": "github",
@@ -84,12 +96,6 @@
       "sourceType": "github",
       "skillPath": "skills/interface-review/SKILL.md",
       "computedHash": "3b04fd6eb5fef3b49c76b6af2b0bb542bbadcdbd88beed7ca11ab54d5a207750"
-    },
-    "liquid-glass-design": {
-      "source": "affaan-m/ecc",
-      "sourceType": "github",
-      "skillPath": "skills/liquid-glass-design/SKILL.md",
-      "computedHash": "bbfb0a30ce18048f07072183d844b005ca729f27784096455ea7f8add25b92d3"
     },
     "migrate-radix-to-base": {
       "source": "shadcn/ui",

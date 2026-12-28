@@ -1,13 +1,20 @@
 package com.example.ui.screens.reports
 
 import com.example.ui.theme.StrongFontFamily
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import com.example.ui.components.FloatingNavContentBottomPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,6 +83,8 @@ import com.example.ui.components.heroEntrance
 import com.example.ui.components.isReducedMotionEnabled
 import com.example.ui.components.staggeredEntrance
 import com.example.ui.components.paperDotBackground
+import com.example.ui.motion.AppleMotionSpecs
+import com.example.ui.motion.AppleOdometerText
 import com.example.ui.theme.AccentTerracotta
 import com.example.ui.theme.OklchPurple
 import com.example.ui.theme.OklchIndigo
@@ -95,6 +104,7 @@ import com.example.ui.theme.ProgressBarTrack
 import com.example.ui.viewmodel.ReportPeriod
 import com.example.ui.viewmodel.ReportStats
 import com.example.ui.viewmodel.ReportsViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -386,9 +396,26 @@ private fun StatsSection(stats: ReportStats) {
                     StatRow("Habit Sessions Logged", "${stats.sessionsCompleted} / ${stats.sessionsTotal} sessions", stats.sessionCompletionRate)
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("Longest streak: ${stats.longestStreak} days",
-                    style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = AccentTerracotta))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        "Longest streak:",
+                        style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = AccentTerracotta)
+                    )
+                    AppleOdometerText(
+                        value = stats.longestStreak,
+                        suffix = " days",
+                        style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AccentTerracotta)
+                    )
+                }
             }
+        }
+
+        // Smooth DesignBookmark StatCard completion trajectory area chart
+        if (stats.dailyTaskCompletion.size >= 2) {
+            AnimatedCompletionTrendCard(
+                points = stats.dailyTaskCompletion,
+                accentColor = OklchPurple
+            )
         }
 
         // Category distribution
@@ -441,6 +468,107 @@ private fun StatRow(label: String, value: String, rate: Float) {
     Spacer(Modifier.height(2.dp))
     Text("${(rate * 100).roundToInt()}% completion",
         style = TextStyle(fontSize = 12.sp, color = InkSecondary))
+}
+
+@Composable
+private fun AnimatedCompletionTrendCard(
+    points: List<Pair<String, Float>>,
+    accentColor: Color
+) {
+    val context = LocalContext.current
+    val reduceMotion = remember { isReducedMotionEnabled(context) }
+    val normalized = remember(points) { points.map { it.second.coerceIn(0f, 1f) } }
+    val animPoints = remember(normalized.size) { List(normalized.size) { Animatable(0f) } }
+
+    LaunchedEffect(normalized, reduceMotion) {
+        normalized.forEachIndexed { idx, target ->
+            if (reduceMotion) {
+                animPoints[idx].snapTo(target)
+            } else {
+                launch {
+                    delay(idx * 28L)
+                    animPoints[idx].animateTo(target, AppleMotionSpecs.ChartPoint)
+                }
+            }
+        }
+    }
+
+    LiquidGlassCard(
+        modifier = Modifier.fillMaxWidth().staggeredEntrance(index = 2),
+        cornerRadius = 16.dp,
+        borderWidth = 0.75.dp
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Completion Trajectory",
+                    style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = InkPrimary)
+                )
+                AppleOdometerText(
+                    value = ((normalized.lastOrNull() ?: 0f) * 100f).roundToInt().coerceIn(0, 100),
+                    suffix = "% latest",
+                    style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, color = accentColor)
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+
+            Canvas(modifier = Modifier.fillMaxWidth().height(92.dp)) {
+                val count = animPoints.size
+                if (count < 2) return@Canvas
+                val w = size.width
+                val h = size.height
+                val coords = List(count) { i ->
+                    val x = 6.dp.toPx() + (i.toFloat() / (count - 1).toFloat()) * (w - 12.dp.toPx())
+                    val y = 8.dp.toPx() + (1f - animPoints[i].value.coerceIn(0f, 1.05f)) * (h - 16.dp.toPx())
+                    Offset(x, y)
+                }
+
+                val strokePath = Path().apply {
+                    moveTo(coords[0].x, coords[0].y)
+                    for (i in 0 until count - 1) {
+                        val p0 = coords[(i - 1).coerceAtLeast(0)]
+                        val p1 = coords[i]
+                        val p2 = coords[i + 1]
+                        val p3 = coords[(i + 2).coerceAtMost(count - 1)]
+                        cubicTo(
+                            p1.x + (p2.x - p0.x) / 6f,
+                            p1.y + (p2.y - p0.y) / 6f,
+                            p2.x - (p3.x - p1.x) / 6f,
+                            p2.y - (p3.y - p1.y) / 6f,
+                            p2.x,
+                            p2.y
+                        )
+                    }
+                }
+
+                val areaPath = Path().apply {
+                    addPath(strokePath)
+                    lineTo(coords.last().x, h)
+                    lineTo(coords.first().x, h)
+                    close()
+                }
+
+                drawPath(
+                    path = areaPath,
+                    brush = Brush.verticalGradient(
+                        listOf(accentColor.copy(alpha = 0.28f), accentColor.copy(alpha = 0.02f))
+                    )
+                )
+                drawPath(
+                    path = strokePath,
+                    color = accentColor,
+                    style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round)
+                )
+                val end = coords.last()
+                drawCircle(color = accentColor.copy(alpha = 0.24f), radius = 8.dp.toPx(), center = end)
+                drawCircle(color = accentColor, radius = 4.dp.toPx(), center = end)
+            }
+        }
+    }
 }
 
 @Composable

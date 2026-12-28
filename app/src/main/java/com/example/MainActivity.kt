@@ -225,6 +225,8 @@ import com.example.ui.navigation.PredictiveNavigationHost
 import com.example.ui.navigation.rememberPredictiveNavController
 import com.example.ui.screens.settings.DiagnosticsScreen
 import com.example.ui.screens.tools.ToolRunnerModal
+import com.example.ui.components.GlassJellySlider
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 enum class AppDestination(
@@ -1485,7 +1487,24 @@ fun FocusTimerDialog(
         }
       }
 
-      Spacer(modifier = Modifier.height(22.dp))
+      Spacer(modifier = Modifier.height(14.dp))
+
+      // Jelly duration scrubber (5..60 minutes)
+      GlassJellySlider(
+        value = selectedMinutes.toFloat(),
+        valueRange = 5f..60f,
+        formatValue = { "${it.roundToInt()}m" },
+        onValueChange = { raw ->
+          val snapped = raw.roundToInt().coerceIn(5, 60)
+          if (snapped != selectedMinutes) {
+            selectedMinutes = snapped
+            isRunning = false
+            remainingSeconds = snapped * 60
+          }
+        }
+      )
+
+      Spacer(modifier = Modifier.height(18.dp))
 
       // Action controls: Start/Pause and Reset
       Row(

@@ -84,6 +84,7 @@ import com.example.ui.components.pulseEntrance
 import com.example.ui.components.staggeredEntrance
 import com.example.ui.components.shimmerBadge
 import com.example.ui.components.paperDotBackground
+import com.example.ui.motion.AnimatedStrikeText
 import com.example.ui.theme.AccentRed
 import com.example.ui.theme.AccentTerracotta
 import com.example.ui.theme.LocalAppColors
@@ -588,13 +589,14 @@ fun HabitCardItemWithActions(
     ) {
       Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-          Text(
+          AnimatedStrikeText(
             text = habit.name,
+            struck = isCompleted,
+            activeColor = InkPrimary,
+            struckColor = InkSecondary,
             style = TextStyle(
               fontSize = 16.sp,
-              fontWeight = FontWeight.SemiBold,
-              color = if (isCompleted) InkSecondary else InkPrimary,
-              textDecoration = if (isCompleted) TextDecoration.LineThrough else TextDecoration.None
+              fontWeight = FontWeight.SemiBold
             )
           )
 

@@ -1,0 +1,48 @@
+{
+  "schema": "tdlxht-motion-skill/v1",
+  "policy": {
+    "noMarkdownRuleFiles": true,
+    "replaces": [
+      "liquid-glass-design (affaan-m/ecc)",
+      ".agents/rules/material3_ui_standards.md",
+      "compose-liquid-glass",
+      "glass.md"
+    ],
+    "sources": [
+      "emilkowalski/skills#apple-design",
+      "emilkowalski/skills#animate",
+      "https://designbookmark.com/motion"
+    ],
+    "rolloutPhase": {
+      "androidApk": "active",
+      "web": "deferred_future"
+    }
+  },
+  "physicsCore": {
+    "androidKotlinModule": "app/src/main/java/com/example/ui/motion/AppleMotionPhysics.kt",
+    "momentumProjectionFormula": "position + (velocityPerSec / 1000) * d / (1 - d)",
+    "rubberBandFormula": "(overshoot * dimension * 0.55) / (dimension + 0.55 * abs(overshoot))",
+    "springs": {
+      "defaultUi": { "dampingRatio": 1.0, "responseSeconds": 0.35 },
+      "menuReveal": { "dampingRatio": 1.0, "responseSeconds": 0.28 },
+      "momentumThrow": { "dampingRatio": 0.80, "responseSeconds": 0.34 },
+      "dockLead": { "dampingRatio": 0.751, "stiffness": 640 },
+      "dockTrail": { "dampingRatio": 0.653, "stiffness": 150 },
+      "togglePosition": { "dampingRatio": 0.72, "stiffness": 360 },
+      "toggleStretch": { "dampingRatio": 0.58, "stiffness": 300 },
+      "jellyFollow": { "dampingRatio": 0.833, "stiffness": 900 },
+      "jellyRelease": { "dampingRatio": 0.62, "stiffness": 320 }
+    }
+  },
+  "components": {
+    "navigationDock": "DesignBookmark rubber-dock + bottom-bar: asymmetric lead/trail springs, VelocityTracker projection, rubber-band ends, area-preserving pill squash, frame-0 press lift",
+    "segmentedControl": "DesignBookmark segmented-control + tab-pill: VelocityTracker momentum projection, velocity-driven area-preserving squash, grab-offset tracking, RTL parity",
+    "toggleSwitch": "DesignBookmark toggle-switch: interruptible Animatable + 1:1 horizontal swipe + directional oblong stretch knob",
+    "jellySlider": "DesignBookmark jelly-slider: high-stiffness follow + rubber-band bounds + speed stretch + floating tilting value teardrop",
+    "checkboxList": "DesignBookmark checkbox-list: frame-0 press + pop spring + PathMeasure checkmark stroke draw + left-to-right AnimatedStrikeText + causal same-frame audio-haptic",
+    "quickCreateSheet": "DesignBookmark dynamic-menu + WWDC spatial anchoring: FAB TransformOrigin(0.88, 0.88) + staggered menu rows + 1:1 vertical drag-to-dismiss with projection & rubber-band",
+    "pullDownMenu": "Critically damped MenuReveal (no bounce on fade) + anchored corner TransformOrigin + continuous pointer glide tracking",
+    "statCardAndOdometer": "DesignBookmark stat-card + odometer: cascading right-to-left rolling digit columns + left-to-right staggered Catmull-Rom area chart",
+    "reducedMotionAndAccessibility": "All motion helpers respect system animator duration scale = 0 via snap() / instant strike / static crossfades"
+  }
+}

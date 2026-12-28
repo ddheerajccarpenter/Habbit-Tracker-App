@@ -1,0 +1,33 @@
+{
+  "entries": [
+    {
+      "path": "~/.agents/skills",
+      "include_only": [
+        "apple-design",
+        "animate",
+        "mobile-native",
+        "fixing-motion-performance",
+        "improve-animations",
+        "ponytail",
+        "ponytail-review",
+        "ui-styling",
+        "ui-ux-pro-max"
+      ],
+      "exclude": [
+        "liquid-glass-design",
+        "material-design-3-ui",
+        "material-3",
+        "material-design-3",
+        "compose-liquid-glass"
+      ]
+    },
+    {
+      "path": ".agents/skills",
+      "exclude": [
+        "liquid-glass-design",
+        "material-design-3-ui",
+        "compose-liquid-glass"
+      ]
+    }
+  ]
+}
