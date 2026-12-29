@@ -379,7 +379,10 @@ fun TaskDetailEditScreen(
           Spacer(modifier = Modifier.height(4.dp))
           Text(
             text = titleError!!,
-            style = TextStyle(fontSize = 12.sp, color = AccentRed, fontWeight = FontWeight.Medium),
+            style = androidx.compose.material3.MaterialTheme.typography.bodySmall.copy(
+              color = androidx.compose.material3.MaterialTheme.colorScheme.error,
+              fontWeight = FontWeight.Medium
+            ),
             modifier = Modifier.padding(start = 4.dp)
           )
         }
@@ -419,7 +422,7 @@ fun TaskDetailEditScreen(
                   fontFamily = StrongFontFamily,
                   fontSize = 15.sp,
                   fontWeight = FontWeight.SemiBold,
-                  color = if (isShortTerm) PrimaryAccentLime else InkPrimary
+                  color = if (isShortTerm) androidx.compose.material3.MaterialTheme.colorScheme.primary else androidx.compose.material3.MaterialTheme.colorScheme.onSurface
                 )
               )
               Spacer(modifier = Modifier.height(2.dp))
@@ -550,14 +553,14 @@ fun TaskDetailEditScreen(
         Spacer(modifier = Modifier.height(18.dp))
       }
 
-      // PRIORITY & REPEAT
+      // PRIORITY & REPEAT (stacked full-width so nothing clips)
       item {
-        Row(
+        Column(
           modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(12.dp)
+          verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
           // Priority
-          Column(modifier = Modifier.weight(1f)) {
+          Column(modifier = Modifier.fillMaxWidth()) {
             Text(
               text = "PRIORITY",
               style = TextStyle(
@@ -568,7 +571,10 @@ fun TaskDetailEditScreen(
               )
             )
             Spacer(modifier = Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
               TaskPriority.entries.forEach { p ->
                 val isSelected = p == priority
                 val pBg by androidx.compose.animation.animateColorAsState(
@@ -590,17 +596,16 @@ fun TaskDetailEditScreen(
                   modifier = Modifier
                     .weight(1f)
                     .height(48.dp)
-                    .border(1.2.dp, pBorder, RoundedCornerShape(8.dp))
-                    .clip(RoundedCornerShape(8.dp))
+                    .border(1.2.dp, pBorder, RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(10.dp))
                     .background(pBg)
                     .bounceClick { priority = p },
                   contentAlignment = Alignment.Center
                 ) {
                   Text(
                     text = p.displayName,
-                    style = TextStyle(
-                      fontSize = 11.sp,
-                      fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                    style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(
+                      fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                       color = pText
                     )
                   )
@@ -610,7 +615,7 @@ fun TaskDetailEditScreen(
           }
 
           // Repeat Rule: None, Daily, Weekly, Monthly
-          Column(modifier = Modifier.weight(1.2f)) {
+          Column(modifier = Modifier.fillMaxWidth()) {
             Text(
               text = "REPEAT",
               style = TextStyle(
@@ -622,8 +627,8 @@ fun TaskDetailEditScreen(
             )
             Spacer(modifier = Modifier.height(6.dp))
             Row(
-              modifier = Modifier.horizontalScroll(rememberScrollState()),
-              horizontalArrangement = Arrangement.spacedBy(4.dp)
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
               listOf(RepeatRule.NONE, RepeatRule.DAILY, RepeatRule.WEEKLY, RepeatRule.MONTHLY).forEach { rule ->
                 val isSelected = rule == repeatRule
@@ -644,21 +649,21 @@ fun TaskDetailEditScreen(
                 )
                 Box(
                   modifier = Modifier
+                    .weight(1f)
                     .height(48.dp)
-                    .border(1.2.dp, rBorder, RoundedCornerShape(8.dp))
-                    .clip(RoundedCornerShape(8.dp))
+                    .border(1.2.dp, rBorder, RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(10.dp))
                     .background(rBg)
-                    .bounceClick { repeatRule = rule }
-                    .padding(horizontal = 8.dp),
+                    .bounceClick { repeatRule = rule },
                   contentAlignment = Alignment.Center
                 ) {
                   Text(
                     text = rule.displayName,
-                    style = TextStyle(
-                      fontSize = 11.sp,
-                      fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                    style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(
+                      fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                       color = rText
-                    )
+                    ),
+                    maxLines = 1
                   )
                 }
               }
@@ -964,8 +969,7 @@ fun TaskDetailEditScreen(
             modifier = Modifier.weight(1f)
           )
 
-          val isDark = LocalAppColors.current.isDark
-          GlassButton(
+          androidx.compose.material3.FilledTonalButton(
             onClick = {
               if (newSubtaskText.isNotBlank()) {
                 subtaskList.add(
@@ -979,19 +983,9 @@ fun TaskDetailEditScreen(
                 newSubtaskText = ""
               }
             },
-            contentDescription = "Add Subtask",
-            size = 48.dp,
-            modifier = Modifier.testTag("add_subtask_btn")
+            modifier = Modifier.height(48.dp).testTag("add_subtask_btn")
           ) {
-            Text(
-              text = "Add",
-              style = TextStyle(
-                fontFamily = StrongFontFamily,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (isDark) PrimaryAccentLime else InkPrimary
-              )
-            )
+            Text("Add", maxLines = 1)
           }
         }
 
@@ -1178,10 +1172,8 @@ fun TaskDetailEditScreen(
               ) {
                 Text(
                   text = "Discard",
-                  style = TextStyle(
-                    fontFamily = StrongFontFamily,
-                    fontSize = 14.sp,
-                    color = Color.White,
+                  style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onErrorContainer,
                     fontWeight = FontWeight.Bold
                   )
                 )

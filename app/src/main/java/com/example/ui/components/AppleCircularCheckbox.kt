@@ -3,6 +3,7 @@ package com.example.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -11,17 +12,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
@@ -34,17 +35,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.ui.motion.AppleMotionSpecs
-import com.example.ui.motion.instantPointerScale
-import com.example.ui.theme.LocalAppColors
 import com.example.util.VibrationHelper
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
- * Apple Design + DesignBookmark Checkbox List circular checkbox:
- * Frame-0 pointer-down compression, pop spring, smooth color fill, progressive checkmark stroke
- * draw via PathMeasure, and same-frame causal haptic feedback.
+ * Material 3 circular completion checkbox with a 48dp accessible touch target.
  */
 @Composable
 fun AppleCircularCheckbox(
@@ -52,17 +46,15 @@ fun AppleCircularCheckbox(
   onCheckedChange: (Boolean) -> Unit,
   modifier: Modifier = Modifier,
   size: Dp = 22.dp,
-  accentColor: Color = LocalAppColors.current.pillBackgroundDark,
+  accentColor: Color = MaterialTheme.colorScheme.primary,
   contentDescription: String = "Completion",
   playHaptic: Boolean = true
 ) {
-  val colors = LocalAppColors.current
+  val scheme = MaterialTheme.colorScheme
   val context = LocalContext.current
   val reduceMotion = remember { isReducedMotionEnabled(context) }
   val interactionSource = remember { MutableInteractionSource() }
-  val scope = rememberCoroutineScope()
 
-  val popScale = remember { Animatable(1f) }
   val drawProgress = remember { Animatable(if (checked) 1f else 0f) }
   var hasInitialized by remember { mutableStateOf(false) }
 
@@ -70,47 +62,30 @@ fun AppleCircularCheckbox(
     if (!hasInitialized) {
       hasInitialized = true
       drawProgress.snapTo(if (checked) 1f else 0f)
-      popScale.snapTo(1f)
       return@LaunchedEffect
     }
     if (reduceMotion) {
       drawProgress.snapTo(if (checked) 1f else 0f)
-      popScale.snapTo(1f)
       return@LaunchedEffect
     }
-    if (checked) {
-      launch {
-        popScale.snapTo(0.76f)
-        popScale.animateTo(1f, AppleMotionSpecs.CheckboxPop)
-      }
-      launch {
-        drawProgress.snapTo(0f)
-        delay(45L)
-        drawProgress.animateTo(1f, AppleMotionSpecs.CheckboxDraw)
-      }
-    } else {
-      launch {
-        popScale.snapTo(0.88f)
-        popScale.animateTo(1f, AppleMotionSpecs.CheckboxFill)
-      }
-      launch {
-        drawProgress.animateTo(0f, AppleMotionSpecs.MenuReveal)
-      }
-    }
+    drawProgress.animateTo(
+      targetValue = if (checked) 1f else 0f,
+      animationSpec = tween(durationMillis = if (checked) 180 else 120)
+    )
   }
 
   val bgColor by animateColorAsState(
     targetValue = if (checked) accentColor else Color.Transparent,
-    animationSpec = if (reduceMotion) snap() else AppleMotionSpecs.appleSpring(dampingRatio = 0.76f, response = 0.33f),
+    animationSpec = if (reduceMotion) snap() else tween(durationMillis = 150),
     label = "checkBg"
   )
   val borderColor by animateColorAsState(
-    targetValue = if (checked) accentColor else colors.inkSecondary,
-    animationSpec = if (reduceMotion) snap() else AppleMotionSpecs.appleSpring(dampingRatio = 0.76f, response = 0.33f),
+    targetValue = if (checked) accentColor else scheme.outline,
+    animationSpec = if (reduceMotion) snap() else tween(durationMillis = 150),
     label = "checkBorder"
   )
+  val checkTint = if (accentColor == scheme.primary) scheme.onPrimary else Color.White
 
-  val checkTint = colors.pillTextDark
   val fullCheckPath = remember { Path() }
   val partialCheckPath = remember { Path() }
   val pathMeasure = remember { PathMeasure() }
@@ -119,22 +94,15 @@ fun AppleCircularCheckbox(
     modifier = modifier
       .size(48.dp)
       .glassFocusRing(interactionSource, CircleShape)
-      .instantPointerScale(pressedScale = 0.88f)
       .semantics { this.contentDescription = contentDescription }
       .toggleable(
         value = checked,
         role = Role.Checkbox,
         interactionSource = interactionSource,
-        indication = null,
+        indication = ripple(bounded = false, radius = 24.dp),
         onValueChange = { next ->
           if (playHaptic) {
             if (next) VibrationHelper.success(context) else VibrationHelper.click(context)
-          }
-          scope.launch {
-            if (!reduceMotion && !next) {
-              popScale.snapTo(0.88f)
-              popScale.animateTo(1f, AppleMotionSpecs.CheckboxFill)
-            }
           }
           onCheckedChange(next)
         }
@@ -144,10 +112,9 @@ fun AppleCircularCheckbox(
     Box(
       modifier = Modifier
         .size(size)
-        .scale(popScale.value)
         .clip(CircleShape)
-        .border(1.6.dp, borderColor, CircleShape)
-        .background(bgColor, CircleShape),
+        .background(bgColor, CircleShape)
+        .border(width = 2.dp, color = borderColor, shape = CircleShape),
       contentAlignment = Alignment.Center
     ) {
       val progress = drawProgress.value.coerceIn(0f, 1f)
@@ -156,9 +123,9 @@ fun AppleCircularCheckbox(
           val w = this.size.width
           val h = this.size.height
           fullCheckPath.reset()
-          fullCheckPath.moveTo(w * 0.27f, h * 0.52f)
-          fullCheckPath.lineTo(w * 0.44f, h * 0.68f)
-          fullCheckPath.lineTo(w * 0.74f, h * 0.34f)
+          fullCheckPath.moveTo(w * 0.25f, h * 0.52f)
+          fullCheckPath.lineTo(w * 0.43f, h * 0.70f)
+          fullCheckPath.lineTo(w * 0.76f, h * 0.33f)
           pathMeasure.setPath(fullCheckPath, false)
           partialCheckPath.reset()
           pathMeasure.getSegment(0f, pathMeasure.length * progress, partialCheckPath, true)
@@ -166,7 +133,7 @@ fun AppleCircularCheckbox(
             path = partialCheckPath,
             color = checkTint,
             style = Stroke(
-              width = (w * 0.115f).coerceAtLeast(1.8.dp.toPx()),
+              width = (w * 0.12f).coerceAtLeast(2.dp.toPx()),
               cap = StrokeCap.Round,
               join = StrokeJoin.Round
             )

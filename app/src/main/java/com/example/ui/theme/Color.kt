@@ -4,191 +4,207 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-// =========================================================================
-// Shared theme roles: warm cream light mode and neutral charcoal dark mode.
-// Content surfaces are opaque for reliable contrast; optical controls retain translucency.
-// =========================================================================
+// Material Design 3 Dark Surface Hierarchy (OLED-friendly pitch-black base + tonal elevation)
+val M3DarkBackground = Color(0xFF000000)
+val M3DarkSurface = Color(0xFF000000)
+val M3DarkSurfaceDim = Color(0xFF000000)
+val M3DarkSurfaceBright = Color(0xFF2B2E35)
+val M3DarkSurfaceContainerLowest = Color(0xFF000000)
+val M3DarkSurfaceContainerLow = Color(0xFF121316)
+val M3DarkSurfaceContainer = Color(0xFF181A1E)
+val M3DarkSurfaceContainerHigh = Color(0xFF212429)
+val M3DarkSurfaceContainerHighest = Color(0xFF2B2E35)
+val M3DarkOnSurface = Color(0xFFF2F2F4)
+val M3DarkOnSurfaceVariant = Color(0xFFA6AAB2)
+val M3DarkMuted = Color(0xFF91969F)
+val M3DarkOutline = Color(0xFF4A4E57)
+val M3DarkOutlineVariant = Color(0xFF272A30)
 
-// Canonical Dark Tokens (Monochromatic Pure Black Environment)
-val CanonicalCanvasDark = Color(0xFF000000)
-val CanonicalCanvasSecondaryDark = Color(0xFF111111)
-val CanonicalGlassFillBaseDark = Color(0xFF1A1A1A)
-val CanonicalGlassFillElevatedDark = Color(0xFF222222)
-val CanonicalGlassFillSubtleDark = Color(0xFF141414)
-val CanonicalGlassBorderTopDark = Color(0x24FFFFFF) // Solid Specular Hairline (14% white)
-val CanonicalGlassBorderBottomDark = Color(0x0A000000)
-val CanonicalGlassSheenTopDark = Color(0x20FFFFFF)
-val CanonicalTextPrimaryDark = Color(0xFFF2F2F2)
-val CanonicalTextSecondaryDark = Color(0xFF929292)
-val CanonicalTextMutedDark = Color(0xFF666666)
-val CanonicalDividerDark = Color(0xFF292929)
-val CanonicalAccentActionDark = Color(0xFFF2F2F2)
-val CanonicalDestructiveDark = Color(0xFFF2F2F2)
+val M3DarkPrimary = Color(0xFF7FCFFF)
+val M3DarkOnPrimary = Color(0xFF00344C)
+val M3DarkPrimaryContainer = Color(0xFF004C6D)
+val M3DarkOnPrimaryContainer = Color(0xFFC5E7FF)
+val M3DarkSecondary = Color(0xFFB5CAD9)
+val M3DarkOnSecondary = Color(0xFF1F3340)
+val M3DarkSecondaryContainer = Color(0xFF2B3E4C)
+val M3DarkOnSecondaryContainer = Color(0xFFD5E8F6)
+val M3DarkTertiary = Color(0xFFD5BFE4)
+val M3DarkOnTertiary = Color(0xFF392A47)
+val M3DarkTertiaryContainer = Color(0xFF50405F)
+val M3DarkOnTertiaryContainer = Color(0xFFF0DBFF)
+val M3DarkError = Color(0xFFFFB4AB)
+val M3DarkOnError = Color(0xFF690005)
+val M3DarkErrorContainer = Color(0xFF93000A)
+val M3DarkOnErrorContainer = Color(0xFFFFDAD6)
+
+// Material Design 3 Light Surface Hierarchy
+val M3LightBackground = Color(0xFFF8F9FC)
+val M3LightSurface = Color(0xFFF8F9FC)
+val M3LightSurfaceDim = Color(0xFFE1E5EC)
+val M3LightSurfaceBright = Color(0xFFFFFFFF)
+val M3LightSurfaceContainerLowest = Color(0xFFFFFFFF)
+val M3LightSurfaceContainerLow = Color(0xFFF2F4F8)
+val M3LightSurfaceContainer = Color(0xFFECEFF4)
+val M3LightSurfaceContainerHigh = Color(0xFFE6E9EF)
+val M3LightSurfaceContainerHighest = Color(0xFFDFE3EA)
+val M3LightOnSurface = Color(0xFF191C20)
+val M3LightOnSurfaceVariant = Color(0xFF43474E)
+val M3LightMuted = Color(0xFF5A5F69)
+val M3LightOutline = Color(0xFF73777F)
+val M3LightOutlineVariant = Color(0xFFD3D7DF)
+
+val M3LightPrimary = Color(0xFF006491)
+val M3LightOnPrimary = Color(0xFFFFFFFF)
+val M3LightPrimaryContainer = Color(0xFFC9E6FF)
+val M3LightOnPrimaryContainer = Color(0xFF001E2E)
+val M3LightSecondary = Color(0xFF4F6070)
+val M3LightOnSecondary = Color(0xFFFFFFFF)
+val M3LightSecondaryContainer = Color(0xFFD2E4F5)
+val M3LightOnSecondaryContainer = Color(0xFF0C1D2B)
+val M3LightTertiary = Color(0xFF64587B)
+val M3LightOnTertiary = Color(0xFFFFFFFF)
+val M3LightTertiaryContainer = Color(0xFFEBDDFF)
+val M3LightOnTertiaryContainer = Color(0xFF201634)
+val M3LightError = Color(0xFFBA1A1A)
+val M3LightOnError = Color(0xFFFFFFFF)
+val M3LightErrorContainer = Color(0xFFFFDAD6)
+val M3LightOnErrorContainer = Color(0xFF410002)
+
+// Canonical legacy aliases mapped to solid opaque M3 tokens
+val CanonicalCanvasDark = M3DarkBackground
+val CanonicalCanvasSecondaryDark = M3DarkSurfaceContainerLow
+val CanonicalGlassFillBaseDark = M3DarkSurfaceContainer
+val CanonicalGlassFillElevatedDark = M3DarkSurfaceContainerHigh
+val CanonicalGlassFillSubtleDark = M3DarkSurfaceContainerLow
+val CanonicalGlassBorderTopDark = M3DarkOutlineVariant
+val CanonicalGlassBorderBottomDark = M3DarkOutlineVariant
+val CanonicalGlassSheenTopDark = Color.Transparent
+val CanonicalTextPrimaryDark = M3DarkOnSurface
+val CanonicalTextSecondaryDark = M3DarkOnSurfaceVariant
+val CanonicalTextMutedDark = M3DarkMuted
+val CanonicalDividerDark = M3DarkOutlineVariant
+val CanonicalAccentActionDark = M3DarkPrimary
+val CanonicalDestructiveDark = Color(0xFFDC2626)
 val CanonicalDestructiveLight = Color(0xFFDC2626)
 
-// =========================================================================
-// Authentic Liquid Glass Design System Tokens (Zero Blur)
-// Smoky transparent graphite, neutral grey translucency, crisp silver highlights
-// =========================================================================
-val LiquidGlassCanvasDark = CanonicalCanvasDark
-val LiquidGlassCanvasSecondaryDark = CanonicalCanvasSecondaryDark
+val CanonicalCanvasLight = M3LightBackground
+val CanonicalCanvasSecondaryLight = M3LightSurfaceContainerLow
+val CanonicalGlassFillBaseLight = M3LightSurfaceContainerLowest
+val CanonicalGlassFillElevatedLight = M3LightSurfaceContainer
+val CanonicalGlassFillSubtleLight = M3LightSurfaceContainerLow
+val CanonicalGlassBorderTopLight = M3LightOutlineVariant
+val CanonicalGlassBorderBottomLight = M3LightOutlineVariant
+val CanonicalGlassSheenTopLight = Color.Transparent
+val CanonicalTextPrimaryLight = M3LightOnSurface
+val CanonicalTextSecondaryLight = M3LightOnSurfaceVariant
+val CanonicalTextMutedDarkLight = M3LightMuted
+val CanonicalTextMutedLight = M3LightMuted
+val CanonicalDividerLight = M3LightOutlineVariant
+val CanonicalAccentActionLight = M3LightPrimary
 
-// Translucent Layered Materials
-val LiquidGlassCardTopDark = Color(0x381A1A1A)
-val LiquidGlassCardBottomDark = Color(0x22111111)
-val LiquidGlassCapsuleTopDark = Color(0x40222222)
-val LiquidGlassCapsuleBottomDark = Color(0x281A1A1A)
-val LiquidGlassLensTopDark = Color(0x33FFFFFF)
-val LiquidGlassLensMidDark = Color(0x18FFFFFF)
-val LiquidGlassLensBottomDark = Color(0x0A000000)
+val BrandCharcoalDark = M3DarkBackground
+val BrandCharcoalElevated = M3DarkSurfaceContainerLow
+val BrandGlassSurface = M3DarkSurfaceContainer
+val BrandTextPrimary = M3DarkOnSurface
+val BrandTextSecondary = M3DarkOnSurfaceVariant
+val BrandTextMuted = M3DarkMuted
+val BrandGlassBorder = M3DarkOutlineVariant
+val BrandGlassHighlight = Color.Transparent
 
-// Specular Rims & Hairline Highlights (Delicate & Physical)
-val LiquidGlassBorderSpecularTop = Color(0x33FFFFFF)   // 20% delicate overhead specular highlight
-val LiquidGlassBorderSpecularMid = Color(0x14FFFFFF)   // 8% lateral decay
-val LiquidGlassBorderSpecularBottom = Color(0x0C000000)// 5% subtle dark rim
-val LiquidGlassBorderSubtle = Color(0x14FFFFFF)        // Interior capsule separators
-
-val LiquidGlassButtonResting = Color(0x24222222)
-val LiquidGlassButtonPressed = Color(0x3D222222)
-
-// Canonical Light Tokens (Warm Ivory & Solid Surface System)
-val CanonicalCanvasLight = Color.White
-val CanonicalCanvasSecondaryLight = Color(0xFFF7F7F7)
-val CanonicalGlassFillBaseLight = Color(0xD9FFFFFF)
-val CanonicalGlassFillElevatedLight = Color(0xF2FFFFFF)
-val CanonicalGlassFillSubtleLight = Color(0xBFFFFFFF)
-val CanonicalGlassBorderTopLight = Color(0xFFCBCBCB)
-val CanonicalGlassBorderBottomLight = Color(0xFFCBCBCB)
-val CanonicalGlassSheenTopLight = Color(0xFFCBCBCB)
-val CanonicalTextPrimaryLight = Color(0xFF4A4A4A)
-val CanonicalTextSecondaryLight = Color(0xFF666666)
-val CanonicalTextMutedDarkLight = Color(0xFF7A7D82)
-val CanonicalTextMutedLight = Color(0xFF7A7D82)
-val CanonicalDividerLight = Color(0xFFCBCBCB)
-val CanonicalAccentActionLight = Color(0xFF4A4A4A)
-
-val BrandCharcoalDark = CanonicalCanvasDark
-val BrandCharcoalElevated = CanonicalCanvasSecondaryDark
-val BrandGlassSurface = CanonicalGlassFillBaseDark
-val BrandTextPrimary = CanonicalTextPrimaryDark
-val BrandTextSecondary = CanonicalTextSecondaryDark
-val BrandTextMuted = CanonicalTextMutedDark
-val BrandGlassBorder = CanonicalGlassBorderTopDark
-val BrandGlassHighlight = CanonicalGlassSheenTopDark
-
-// Aliases for system compatibility
 val BrandDarkGrey = BrandCharcoalDark
 val BrandWhite = BrandTextPrimary
-
 val BrandCyprus = BrandCharcoalDark
 val BrandSand = BrandTextPrimary
 
-// Backward compatible aliases
 val PaletteLilacAsh = BrandTextPrimary
 val PaletteAntiqueWhite = BrandTextPrimary
 val PaletteVintageGrape = BrandCharcoalDark
 val PaletteBerryCrush = BrandCharcoalDark
 val PaletteMintLeaf = BrandTextPrimary
 
-// =========================================================================
-// Ink Wash Universal Palette (Authentic Japanese Ink & Neutral Parchment)
-// Canonical Swatches (Premium Monochromatic & Refined Warm Off-White):
-// 1. Charcoal Slate:      #090D14 / #161E2E
-// 2. Mist Silver:         #94A3B8 / #CBD5E1
-// 3. Off-White Canvas:    #FAFAF7
-// 4. Slate Steel Wash:    #64748B / #94A3B8
-// =========================================================================
-val InkWashCharcoal = Color(0xFF000000)
-val InkWashMist = Color(0xFF929292)
-val InkWashIvory = Color(0xFFF2F2F2)          // Soft white primary text
-val InkWashSlate = Color(0xFF666666)
+val InkWashCharcoal = M3DarkBackground
+val InkWashMist = M3DarkOnSurfaceVariant
+val InkWashIvory = M3DarkOnSurface
+val InkWashSlate = M3DarkMuted
 
-// Tonal derivatives ensuring Dark Mode is darker than Light Mode
-val InkWashCharcoalDeep = CanonicalCanvasDark
-val InkWashCharcoalSurface = CanonicalGlassFillBaseDark
-val InkWashCharcoalElevated = CanonicalGlassFillElevatedDark
-val InkWashCharcoalBorder = Color(0xFF292929) // Monochromatic Hairline Border
-val InkWashIvoryPaper = Color.White
-val InkWashIvoryCard = Color(0xB8FFFFFF)      // Primary glass surface: rgba(255, 255, 255, 0.72)
-val InkWashIvoryElevated = Color(0xD6FFFFFF)  // Elevated glass surface: rgba(255, 255, 255, 0.84)
-val InkWashRustMuted = Color(0xFF929292)
+val InkWashCharcoalDeep = M3DarkBackground
+val InkWashCharcoalSurface = M3DarkSurfaceContainerLow
+val InkWashCharcoalElevated = M3DarkSurfaceContainerHigh
+val InkWashCharcoalBorder = M3DarkOutlineVariant
+val InkWashIvoryPaper = M3LightBackground
+val InkWashIvoryCard = M3LightSurfaceContainerLowest
+val InkWashIvoryElevated = M3LightSurfaceContainer
+val InkWashRustMuted = M3DarkOnSurfaceVariant
 
-// Semantic tokens are resolved from the active theme. Light mode uses slate ink;
-// dark mode uses a lighter steel tint so small labels retain clear contrast.
-val OklchIndigoSoft = Color(0x334E4E4E)
-// These accessors are declared below LocalAppColors so every screen follows the
-// same light/dark semantic palette rather than carrying its own accent colors.
+val OklchIndigoSoft = Color(0x1F006491)
 
-// --- Dark Mode Tokens (Deep Charcoal & Translucent Glass) ---
-val GrapeCanvasDark = InkWashCharcoalDeep
-val GrapeSurfaceSoft = InkWashCharcoalSurface
-val GrapeSurfaceCard = InkWashCharcoalSurface
-val GrapeSurfaceElevated = InkWashCharcoalElevated
-val GrapeHairline = InkWashCharcoalBorder
-val GrapeHairlineStrong = InkWashMist
+val GrapeCanvasDark = M3DarkBackground
+val GrapeSurfaceSoft = M3DarkSurfaceContainerLow
+val GrapeSurfaceCard = M3DarkSurfaceContainerLow
+val GrapeSurfaceElevated = M3DarkSurfaceContainerHigh
+val GrapeHairline = M3DarkOutlineVariant
+val GrapeHairlineStrong = M3DarkOutline
 
-val PrimaryDarkCanvas = InkWashCharcoalDeep
-val PrimaryAccentLime = Color(0xFFF0F0F2)
+val PrimaryDarkCanvas = M3DarkBackground
+val PrimaryAccentLime = M3DarkPrimary
 
-val BugattiCanvas = InkWashCharcoalDeep
-val BugattiSurfaceSoft = GrapeSurfaceSoft
-val BugattiSurfaceCard = GrapeSurfaceCard
-val BugattiSurfaceElevated = GrapeSurfaceElevated
-val BugattiHairline = GrapeHairline
-val BugattiHairlineStrong = GrapeHairlineStrong
+val BugattiCanvas = M3DarkBackground
+val BugattiSurfaceSoft = M3DarkSurfaceContainerLow
+val BugattiSurfaceCard = M3DarkSurfaceContainerLow
+val BugattiSurfaceElevated = M3DarkSurfaceContainerHigh
+val BugattiHairline = M3DarkOutlineVariant
+val BugattiHairlineStrong = M3DarkOutline
 
-val BugattiInk = Color(0xFFF2F2F2)
-val BugattiBody = InkWashMist
-val BugattiBodyStrong = Color(0xFFF2F2F2)
-val BugattiMuted = Color(0xFF666666)
-val BugattiMutedSoft = Color(0xFF666666)
+val BugattiInk = M3DarkOnSurface
+val BugattiBody = M3DarkOnSurfaceVariant
+val BugattiBodyStrong = M3DarkOnSurface
+val BugattiMuted = M3DarkMuted
+val BugattiMutedSoft = M3DarkMuted
 
-val BugattiLink = Color(0xFFF2F2F2)
-val BugattiWarning = Color(0xFF929292)
-val BugattiSuccess = Color(0xFFF2F2F2)
-val BugattiDanger = Color(0xFF929292)
+val BugattiLink = M3DarkPrimary
+val BugattiWarning = Color(0xFFF59E0B)
+val BugattiSuccess = Color(0xFF34D399)
+val BugattiDanger = M3DarkError
 
-// --- Light Mode Tokens (Clean Off-White Canvas & Translucent Soft Surfaces) ---
-val LightCanvas = InkWashIvoryPaper           // #FAFAF7
-val LightCanvasSoft = Color(0xFFF5F5F0)       // #F5F5F0
-val LightSurfaceCard = InkWashIvoryCard       // rgba(255, 255, 255, 0.72)
-val LightSurfaceElevated = InkWashIvoryElevated// rgba(255, 255, 255, 0.84)
-val LightHairline = Color(0x171E1E1E)         // rgba(30, 30, 30, 0.09)
-val LightHairlineStrong = Color(0xFF4A4A4A)
-val LightGlassSpecular = Color(0xCCFFFFFF)    // rgba(255, 255, 255, 0.80)
+val LightCanvas = M3LightBackground
+val LightCanvasSoft = M3LightSurfaceContainerLow
+val LightSurfaceCard = M3LightSurfaceContainerLowest
+val LightSurfaceElevated = M3LightSurfaceContainer
+val LightHairline = M3LightOutlineVariant
+val LightHairlineStrong = M3LightOutline
+val LightGlassSpecular = Color.Transparent
 
-val LightInkPrimary = Color(0xFF171717)       // #171717
-val LightInkSecondary = Color(0xFF66686C)     // #66686C
-val LightInkMuted = Color(0xFF8E9096)
+val LightInkPrimary = M3LightOnSurface
+val LightInkSecondary = M3LightOnSurfaceVariant
+val LightInkMuted = M3LightMuted
 
-val MobbinCanvas = LightCanvas
-val MobbinCanvasSoft = LightCanvasSoft
-val MobbinField = Color(0xFFF2F2F5)
-val MobbinHairline = LightHairline
-val MobbinHairlineSoft = Color(0x121E1E1E)
+val MobbinCanvas = M3LightBackground
+val MobbinCanvasSoft = M3LightSurfaceContainerLow
+val MobbinField = M3LightSurfaceContainerHighest
+val MobbinHairline = M3LightOutlineVariant
+val MobbinHairlineSoft = M3LightOutlineVariant
 
-val MobbinInk = LightInkPrimary
-val MobbinInkSoft = LightInkSecondary
-val MobbinTextMuted = LightInkMuted
-val MobbinTextFaint = Color(0xFF9E9FA3)
-val MobbinAccent = InkWashCharcoal
+val MobbinInk = M3LightOnSurface
+val MobbinInkSoft = M3LightOnSurfaceVariant
+val MobbinTextMuted = M3LightMuted
+val MobbinTextFaint = M3LightOutline
+val MobbinAccent = M3LightPrimary
 
-val MobbinSuccess = Color(0xFF10B981)
-val MobbinWarning = Color(0xFFF59E0B)
-val MobbinDanger = Color(0xFFEF4444)
+val MobbinSuccess = Color(0xFF15803D)
+val MobbinWarning = Color(0xFFD97706)
+val MobbinDanger = Color(0xFFDC2626)
 
-// Canonical TDlxHT Tri-Color System
-val BlueHorizon = Color(0xFF2FA4D7)       // 1. Blue Horizon #2FA4D7: Primary Vibrant Accent
-val DesertCream = Color(0xFFF5E9D8)       // 2. Desert Cream #F5E9D8: Warm Canvas & Default Background
-val CocaNoir = Color(0xFF3E2C23)          // 3. Coca Noir #3E2C23: Nav Bar Liquid Glass, Shadow & Icon Tint
-val LightTextCocoa = Color(0xFF574E42)    // Light mode text color #574e42
-val LightTextMuted = Color(0xFF6E655B)
+// Brand accents
+val BlueHorizon = Color(0xFF006491)
+val DesertCream = M3LightBackground
+val CocaNoir = M3LightOnSurface
+val LightTextCocoa = M3LightOnSurface
+val LightTextMuted = M3LightOnSurfaceVariant
 
-// Coca Noir Liquid Glass Tints (Translucent, never solid)
-val CocaNoirNavGlassDark = Color(0x4D111111)   // Translucent monochromatic tint in dark mode
-val CocaNoirNavGlassLight = Color(0x223E2C23)  // Translucent warm cocoa tint in light mode
-val CocaNoirShadowDark = Color(0xB3000000)     // Crisp ambient drop shadow in dark mode
-val CocaNoirShadowLight = Color(0x383E2C23)    // Soft cocoa drop shadow
+val CocaNoirNavGlassDark = M3DarkSurfaceContainer
+val CocaNoirNavGlassLight = M3LightSurfaceContainer
+val CocaNoirShadowDark = Color(0x66000000)
+val CocaNoirShadowLight = Color(0x1F000000)
 
 data class TriColorPalette(
   val id: String,
@@ -203,10 +219,10 @@ data class TriColorPalette(
 
 val CanonicalTriColorPalette = TriColorPalette(
   id = "TDLXHT_CANONICAL",
-  name = "Horizon & Desert Noir",
+  name = "Material 3 Horizon",
   solid = BlueHorizon,
   gradientStart = BlueHorizon,
-  gradientEnd = Color(0xFF72C7E8)
+  gradientEnd = Color(0xFF7FCFFF)
 )
 
 data class AppColors(
@@ -228,85 +244,87 @@ data class AppColors(
   val chipBorder: Color,
   val chipUnselected: Color,
   val isDark: Boolean,
-  val oklchPrimary: Color = BlueHorizon,
-  val oklchSuccess: Color = BlueHorizon,
-  val oklchWarning: Color = Color(0xFFF59E0B),
-  val oklchDanger: Color = Color(0xFFEF4444),
-  val oklchFocus: Color = BlueHorizon,
-  val oklchPurple: Color = BlueHorizon,
-  val surfaceCard: Color = if (isDark) Color(0x18FFFFFF) else Color(0xB8FFFFFF),
-  val surfaceElevated: Color = if (isDark) Color(0x28FFFFFF) else Color(0xEAFFFFFF),
-  val cocaNoirNavGlass: Color = if (isDark) CocaNoirNavGlassDark else CocaNoirNavGlassLight,
-  val cocaNoirShadow: Color = if (isDark) CocaNoirShadowDark else CocaNoirShadowLight,
-  val blueHorizonAccent: Color = BlueHorizon,
-  val focusRing: Color = if (isDark) Color.White else CocaNoir,
-  val focusHalo: Color = if (isDark) Color.Black else Color.White
+  val oklchPrimary: Color,
+  val oklchSuccess: Color,
+  val oklchWarning: Color,
+  val oklchDanger: Color,
+  val oklchFocus: Color,
+  val oklchPurple: Color,
+  val surfaceCard: Color,
+  val surfaceElevated: Color,
+  val cocaNoirNavGlass: Color,
+  val cocaNoirShadow: Color,
+  val blueHorizonAccent: Color,
+  val focusRing: Color,
+  val focusHalo: Color
 )
 
 val LightColors = AppColors(
-  paperBackground = DesertCream,
+  paperBackground = M3LightBackground,
   paperDotColor = Color.Transparent,
-  inkPrimary = LightTextCocoa,
-  inkSecondary = LightTextMuted,
-  inkMuted = Color(0xFF70665C),
-  cardBackground = Color(0x9EFFFFFF),
-  cardBorder = Color(0x1F3E2C23),
-  pillBackgroundDark = CocaNoir,
-  pillTextDark = DesertCream,
-  progressBarTrack = Color(0x1F3E2C23),
-  progressBarFilled = BlueHorizon,
-  accentTerracotta = CocaNoir,
-  accentOrange = BlueHorizon,
-  accentYellowHighlight = Color(0x182FA4D7),
+  inkPrimary = M3LightOnSurface,
+  inkSecondary = M3LightOnSurfaceVariant,
+  inkMuted = M3LightMuted,
+  cardBackground = M3LightSurfaceContainerLowest,
+  cardBorder = M3LightOutlineVariant,
+  pillBackgroundDark = M3LightPrimary,
+  pillTextDark = M3LightOnPrimary,
+  progressBarTrack = M3LightSurfaceContainerHighest,
+  progressBarFilled = M3LightPrimary,
+  accentTerracotta = M3LightPrimary,
+  accentOrange = M3LightTertiary,
+  accentYellowHighlight = M3LightPrimaryContainer,
   accentRed = Color(0xFFDC2626),
-  chipBorder = Color(0x1A3E2C23),
-  chipUnselected = Color(0x0C3E2C23),
+  chipBorder = M3LightOutlineVariant,
+  chipUnselected = M3LightSurfaceContainerLow,
   isDark = false,
-  oklchPrimary = BlueHorizon,
-  oklchSuccess = Color(0xFF34C759),
-  oklchWarning = Color(0xFFF59E0B),
+  oklchPrimary = M3LightPrimary,
+  oklchSuccess = Color(0xFF15803D),
+  oklchWarning = Color(0xFFD97706),
   oklchDanger = Color(0xFFDC2626),
-  oklchFocus = BlueHorizon,
-  oklchPurple = BlueHorizon,
-  surfaceCard = Color(0x9EFFFFFF),
-  surfaceElevated = Color(0xE0FFFFFF),
-  cocaNoirNavGlass = CocaNoirNavGlassLight,
+  oklchFocus = M3LightPrimary,
+  oklchPurple = M3LightTertiary,
+  surfaceCard = M3LightSurfaceContainerLow,
+  surfaceElevated = M3LightSurfaceContainerHigh,
+  cocaNoirNavGlass = M3LightSurfaceContainer,
   cocaNoirShadow = CocaNoirShadowLight,
-  blueHorizonAccent = BlueHorizon
+  blueHorizonAccent = M3LightPrimary,
+  focusRing = M3LightPrimary,
+  focusHalo = M3LightSurfaceContainerLowest
 )
 
 val DarkColors = AppColors(
-  paperBackground = CanonicalCanvasDark,
+  paperBackground = M3DarkBackground,
   paperDotColor = Color.Transparent,
-  inkPrimary = CanonicalTextPrimaryDark,
-  inkSecondary = CanonicalTextSecondaryDark,
-  inkMuted = Color(0xFF94A3B8),
-  cardBackground = Color(0xE0131A26),
-  cardBorder = Color(0x28FFFFFF),
-  pillBackgroundDark = Color(0xFF1E293B),
-  pillTextDark = CanonicalTextPrimaryDark,
-  progressBarTrack = Color(0x1EFFFFFF),
-  progressBarFilled = Color(0xFF38BDF8),
-  accentTerracotta = Color(0xFFE07A5F),
+  inkPrimary = M3DarkOnSurface,
+  inkSecondary = M3DarkOnSurfaceVariant,
+  inkMuted = M3DarkMuted,
+  cardBackground = M3DarkSurfaceContainerLow,
+  cardBorder = M3DarkOutlineVariant,
+  pillBackgroundDark = M3DarkPrimary,
+  pillTextDark = M3DarkOnPrimary,
+  progressBarTrack = M3DarkSurfaceContainerHighest,
+  progressBarFilled = M3DarkPrimary,
+  accentTerracotta = M3DarkTertiary,
   accentOrange = Color(0xFFFBBF24),
-  accentYellowHighlight = Color(0x2238BDF8),
+  accentYellowHighlight = M3DarkPrimaryContainer,
   accentRed = Color(0xFFDC2626),
-  chipBorder = Color(0x24FFFFFF),
-  chipUnselected = Color(0x88161E2B),
+  chipBorder = M3DarkOutlineVariant,
+  chipUnselected = M3DarkSurfaceContainer,
   isDark = true,
-  oklchPrimary = Color(0xFF0284C7),
-  oklchSuccess = Color(0xFF10B981),
-  oklchWarning = Color(0xFFF59E0B),
-  oklchDanger = Color(0xFFEF4444),
-  oklchFocus = Color(0xFF38BDF8),
-  oklchPurple = Color(0xFF818CF8),
-  surfaceCard = Color(0xCC131A26),
-  surfaceElevated = Color(0xEC1B2432),
-  cocaNoirNavGlass = CocaNoirNavGlassDark,
+  oklchPrimary = M3DarkPrimary,
+  oklchSuccess = Color(0xFF34D399),
+  oklchWarning = Color(0xFFFBBF24),
+  oklchDanger = M3DarkError,
+  oklchFocus = M3DarkPrimary,
+  oklchPurple = M3DarkTertiary,
+  surfaceCard = M3DarkSurfaceContainerLow,
+  surfaceElevated = M3DarkSurfaceContainerHigh,
+  cocaNoirNavGlass = M3DarkSurfaceContainer,
   cocaNoirShadow = CocaNoirShadowDark,
-  blueHorizonAccent = Color(0xFF38BDF8),
-  focusRing = Color(0xFF38BDF8),
-  focusHalo = CanonicalCanvasDark
+  blueHorizonAccent = M3DarkPrimary,
+  focusRing = M3DarkPrimary,
+  focusHalo = M3DarkBackground
 )
 
 val LocalAppColors = staticCompositionLocalOf { DarkColors }
@@ -334,90 +352,61 @@ val OklchPurple: Color
 val OklchPurpleSoft: Color
   @Composable get() = LocalAppColors.current.oklchPurple.copy(alpha = 0.16f)
 
-// Composable accessors allowing 100% backward compatibility across all screens
 val PaperBackground: Color
   @Composable get() = LocalAppColors.current.paperBackground
-
 val PaperDotColor: Color
   @Composable get() = LocalAppColors.current.paperDotColor
-
 val InkPrimary: Color
   @Composable get() = LocalAppColors.current.inkPrimary
-
 val InkSecondary: Color
   @Composable get() = LocalAppColors.current.inkSecondary
-
 val InkMuted: Color
   @Composable get() = LocalAppColors.current.inkMuted
-
 val CardBackground: Color
   @Composable get() = LocalAppColors.current.cardBackground
-
 val CardBorder: Color
   @Composable get() = LocalAppColors.current.cardBorder
-
 val PillBackgroundDark: Color
   @Composable get() = LocalAppColors.current.pillBackgroundDark
-
 val PillTextDark: Color
   @Composable get() = LocalAppColors.current.pillTextDark
-
 val ProgressBarTrack: Color
   @Composable get() = LocalAppColors.current.progressBarTrack
-
 val ProgressBarFilled: Color
   @Composable get() = LocalAppColors.current.progressBarFilled
-
 val AccentTerracotta: Color
   @Composable get() = LocalAppColors.current.accentTerracotta
-
 val AccentOrange: Color
   @Composable get() = LocalAppColors.current.accentOrange
-
 val AccentYellowHighlight: Color
   @Composable get() = LocalAppColors.current.accentYellowHighlight
-
 val AccentRed: Color
   @Composable get() = LocalAppColors.current.accentRed
-
 val ChipBorder: Color
   @Composable get() = LocalAppColors.current.chipBorder
-
 val ChipUnselected: Color
   @Composable get() = LocalAppColors.current.chipUnselected
-
 val AppleBlue: Color
   @Composable get() = LocalAppColors.current.oklchPrimary
-
 val AppleGreen: Color
   @Composable get() = LocalAppColors.current.oklchSuccess
-
 val AppleOrange: Color
   @Composable get() = LocalAppColors.current.oklchWarning
-
 val PrimaryAccent: Color
   @Composable get() = LocalAppColors.current.oklchPrimary
-
 val OklchPrimaryToken: Color
   @Composable get() = LocalAppColors.current.oklchPrimary
-
 val OklchSuccessToken: Color
   @Composable get() = LocalAppColors.current.oklchSuccess
-
 val OklchWarningToken: Color
   @Composable get() = LocalAppColors.current.oklchWarning
-
 val OklchDangerToken: Color
   @Composable get() = LocalAppColors.current.oklchDanger
-
 val OklchFocusToken: Color
   @Composable get() = LocalAppColors.current.oklchFocus
-
 val OklchPurpleToken: Color
   @Composable get() = LocalAppColors.current.oklchPurple
-
 val SurfaceCardToken: Color
   @Composable get() = LocalAppColors.current.surfaceCard
-
 val SurfaceElevatedToken: Color
   @Composable get() = LocalAppColors.current.surfaceElevated

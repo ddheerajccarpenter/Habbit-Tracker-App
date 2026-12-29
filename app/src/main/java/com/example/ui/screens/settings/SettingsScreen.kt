@@ -134,7 +134,7 @@ import com.example.ui.viewmodel.SyncStatus
 fun SettingsScreen(
   viewModel: MainViewModel,
   authViewModel: AuthViewModel,
-  onBack: () -> Unit,
+  onBack: (() -> Unit)?,
   modifier: Modifier = Modifier,
   onNavigateToDiagnostics: (() -> Unit)? = null,
   onNavigateToTools: (() -> Unit)? = null
@@ -220,7 +220,7 @@ fun SettingsScreen(
       modifier = Modifier
         .fillMaxSize()
         .padding(horizontal = 16.dp),
-      contentPadding = PaddingValues(top = 16.dp, bottom = com.example.ui.components.FloatingNavContentBottomPadding + 48.dp)
+      contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp)
     ) {
       // Header
       item {
@@ -525,7 +525,7 @@ fun SettingsScreen(
               }
             )
 
-            GroupedDivider()
+            GroupedDivider(startIndent = 0.dp)
 
             // Task Reminders (Disabled when masterPush is false)
             Box(modifier = Modifier.alpha(if (masterPush) 1.0f else 0.45f)) {
@@ -548,7 +548,7 @@ fun SettingsScreen(
               )
             }
 
-            GroupedDivider()
+            GroupedDivider(startIndent = 0.dp)
 
             // Habit Reminders (Disabled when masterPush is false)
             Box(modifier = Modifier.alpha(if (masterPush) 1.0f else 0.45f)) {
@@ -571,7 +571,7 @@ fun SettingsScreen(
               )
             }
 
-            GroupedDivider()
+            GroupedDivider(startIndent = 0.dp)
 
             val notificationSounds by AppPreferences.notificationSounds.collectAsStateWithLifecycle()
             val soundSelection by AppPreferences.notificationSoundSelection.collectAsStateWithLifecycle()
@@ -593,7 +593,7 @@ fun SettingsScreen(
               )
             }
 
-            GroupedDivider()
+            GroupedDivider(startIndent = 0.dp)
 
             // Select Notification Sound with Live Audio Preview
             Column(
@@ -633,27 +633,24 @@ fun SettingsScreen(
               )
             }
 
-            GroupedDivider()
+            GroupedDivider(startIndent = 0.dp)
 
-            // Default Reminder Time
-            Row(
+            // Default Reminder Time — full-width selector so 5 options never squish
+            Column(
               modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 10.dp)
-                .alpha(if (masterPush) 1.0f else 0.45f),
-              horizontalArrangement = Arrangement.SpaceBetween,
-              verticalAlignment = Alignment.CenterVertically
+                .padding(vertical = 12.dp)
+                .alpha(if (masterPush) 1.0f else 0.45f)
             ) {
-              Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                Text(
-                  text = "Default Reminder Time",
-                  style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = InkPrimary)
-                )
-                Text(
-                  text = "Early alert before scheduled tasks",
-                  style = TextStyle(fontSize = 12.sp, color = InkSecondary)
-                )
-              }
+              Text(
+                text = "Default Reminder Time",
+                style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = InkPrimary)
+              )
+              Text(
+                text = "Early alert before scheduled tasks",
+                style = TextStyle(fontSize = 12.sp, color = InkSecondary)
+              )
+              Spacer(modifier = Modifier.height(10.dp))
 
               val reminderOptions = listOf(0 to "0m", 5 to "5m", 15 to "15m", 30 to "30m", 60 to "1h")
               val selectedRemIndex = reminderOptions.indexOfFirst { it.first == settings.defaultReminderMinutesBefore }.coerceAtLeast(2)
@@ -667,11 +664,11 @@ fun SettingsScreen(
                     viewModel.updateSettings(settings.copy(defaultReminderMinutesBefore = mins))
                   }
                 },
-                modifier = Modifier.width(180.dp)
+                modifier = Modifier.fillMaxWidth()
               )
             }
 
-            GroupedDivider()
+            GroupedDivider(startIndent = 0.dp)
 
             // Daily Summary
             Row(
@@ -761,7 +758,7 @@ fun SettingsScreen(
               )
             }
 
-            GroupedDivider()
+            GroupedDivider(startIndent = 0.dp)
 
             // Start of Week
             Row(
@@ -787,7 +784,7 @@ fun SettingsScreen(
               )
             }
 
-            GroupedDivider()
+            GroupedDivider(startIndent = 0.dp)
 
             SettingsToggleRow(
               title = "Show Completed Tasks",
@@ -797,7 +794,7 @@ fun SettingsScreen(
               }
             )
 
-            GroupedDivider()
+            GroupedDivider(startIndent = 0.dp)
 
             SettingsToggleRow(
               title = "Show Completed Habits",
@@ -807,7 +804,7 @@ fun SettingsScreen(
               }
             )
 
-            GroupedDivider()
+            GroupedDivider(startIndent = 0.dp)
 
             SettingsToggleRow(
               title = "Highlight Overdue Items",
@@ -847,7 +844,7 @@ fun SettingsScreen(
               }
             )
 
-            GroupedDivider()
+            GroupedDivider(startIndent = 0.dp)
 
             SettingsToggleRow(
               title = "Haptic Vibrations",
@@ -858,7 +855,7 @@ fun SettingsScreen(
               }
             )
 
-            GroupedDivider()
+            GroupedDivider(startIndent = 0.dp)
 
             val sounds by AppPreferences.sounds.collectAsStateWithLifecycle()
 
@@ -874,7 +871,7 @@ fun SettingsScreen(
               }
             )
 
-            GroupedDivider()
+            GroupedDivider(startIndent = 0.dp)
 
             SettingsToggleRow(
               title = "Shake Device Gesture",
@@ -893,7 +890,7 @@ fun SettingsScreen(
             )
 
             if (shakeToOpen) {
-              GroupedDivider()
+              GroupedDivider(startIndent = 0.dp)
 
               Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                 Text(
@@ -958,6 +955,7 @@ fun SettingsScreen(
           modifier = Modifier.fillMaxWidth().staggeredEntrance(index = 5),
           cornerRadius = 18.dp
         ) {
+         Column(modifier = Modifier.fillMaxWidth()) {
           Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             Text(
               text = "Backup & Restore",
@@ -1112,17 +1110,21 @@ fun SettingsScreen(
           ) {
             LiquidGlassButton(
               onClick = { showDeleteAccountDialog = true },
-              shape = RoundedCornerShape(10.dp),
+              shape = RoundedCornerShape(12.dp),
               variant = LiquidGlassVariant.Prominent,
               tint = AccentRed,
-              modifier = Modifier.fillMaxWidth().height(44.dp)
+              modifier = Modifier.fillMaxWidth().height(48.dp)
             ) {
               Text(
                 text = "Delete Account & Cloud Data",
-                style = TextStyle(fontSize = 13.sp, color = AccentRed, fontWeight = FontWeight.SemiBold)
+                style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(
+                  color = androidx.compose.material3.MaterialTheme.colorScheme.onErrorContainer,
+                  fontWeight = FontWeight.SemiBold
+                )
               )
             }
           }
+         }
         }
 
         Spacer(modifier = Modifier.height(20.dp))
@@ -1164,7 +1166,7 @@ fun SettingsScreen(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-              text = "Version ${com.example.BuildConfig.VERSION_NAME} (Build ${com.example.BuildConfig.VERSION_CODE}) • Liquid Glass Edition",
+              text = "Version ${com.example.BuildConfig.VERSION_NAME} (Build ${com.example.BuildConfig.VERSION_CODE}) • Material 3 Edition",
               style = TextStyle(fontSize = 12.sp, color = InkSecondary)
             )
             Spacer(modifier = Modifier.height(4.dp))
@@ -1411,7 +1413,7 @@ fun SettingsScreen(
                 tint = AccentRed,
                 modifier = Modifier.weight(1f).height(48.dp)
               ) {
-                Text("Sign Out", style = TextStyle(fontFamily = StrongFontFamily, fontSize = 14.sp, color = AccentRed, fontWeight = FontWeight.Bold))
+                Text("Sign Out", style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(color = androidx.compose.material3.MaterialTheme.colorScheme.onErrorContainer, fontWeight = FontWeight.Bold))
               }
             }
           }
@@ -1424,7 +1426,7 @@ fun SettingsScreen(
       Dialog(onDismissRequest = { showDeleteAccountDialog = false }) {
         LiquidGlassCard(modifier = Modifier.fillMaxWidth().padding(8.dp), cornerRadius = 20.dp) {
           Column(modifier = Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Delete Account?", style = TextStyle(fontFamily = StrongFontFamily, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = AccentRed))
+            Text("Delete Account?", style = androidx.compose.material3.MaterialTheme.typography.headlineSmall.copy(color = androidx.compose.material3.MaterialTheme.colorScheme.error))
             Spacer(Modifier.height(10.dp))
             Text(
               text = "Are you sure you want to delete your account? All your cloud data, tasks, habits, and history will be permanently deleted. This action cannot be undone.",
@@ -1450,7 +1452,7 @@ fun SettingsScreen(
                 tint = AccentRed,
                 modifier = Modifier.weight(1f).height(48.dp)
               ) {
-                Text("Delete", style = TextStyle(fontFamily = StrongFontFamily, fontSize = 14.sp, color = Color.White, fontWeight = FontWeight.Bold))
+                Text("Delete", style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(color = androidx.compose.material3.MaterialTheme.colorScheme.onErrorContainer, fontWeight = FontWeight.Bold))
               }
             }
           }

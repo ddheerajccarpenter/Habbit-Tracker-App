@@ -41,6 +41,7 @@ import com.example.ui.motion.rubberBand
 import com.example.ui.motion.rubberClamp
 import com.example.ui.theme.MyApplicationTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -144,7 +145,7 @@ class AppleMotionPhysicsTest {
       }
     }
     compose.onNodeWithTag("jelly_slider").performTouchInput {
-      swipe(Offset(width * 0.25f, height * 0.35f), Offset(width * 0.88f, height * 0.35f), 120)
+      swipe(Offset(width * 0.25f, height * 0.75f), Offset(width * 0.88f, height * 0.75f), 120)
     }
     compose.runOnIdle {
       assertTrue("Expected slider value > 60 after rightward drag, was ${sliderVal.floatValue}", sliderVal.floatValue > 60f)
@@ -184,7 +185,7 @@ class AppleMotionPhysicsTest {
     compose.onNodeWithText("Morning Walk").assertExists()
   }
 
-  @Test fun dockFlickMomentumAdvancesDestination() {
+  @Test fun navigationBarSwitchesDestinationOnTap() {
     val selected = mutableIntStateOf(0)
     compose.setContent {
       MyApplicationTheme {
@@ -197,11 +198,10 @@ class AppleMotionPhysicsTest {
       }
     }
     compose.onNodeWithContentDescription("Home").assertIsSelected()
-    compose.onNodeWithTag("fluid_dock").performTouchInput {
-      swipe(Offset(width * 0.14f, centerY), Offset(width * 0.62f, centerY), 60)
-    }
+    compose.onNodeWithContentDescription("Insights").performTouchInput { click() }
     compose.runOnIdle {
-      assertTrue("Dock flick rightward should advance off tab 0, was ${selected.intValue}", selected.intValue >= 1)
+      assertEquals(2, selected.intValue)
     }
+    compose.onNodeWithContentDescription("Insights").assertIsSelected()
   }
 }

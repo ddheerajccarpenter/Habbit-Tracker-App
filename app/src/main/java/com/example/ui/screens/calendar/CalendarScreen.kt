@@ -180,50 +180,35 @@ fun CalendarScreen(
       modifier = Modifier
         .fillMaxSize()
         .padding(horizontal = 16.dp),
-      contentPadding = PaddingValues(top = 16.dp, bottom = FloatingNavContentBottomPadding + 64.dp)
+      contentPadding = PaddingValues(top = 8.dp, bottom = FloatingNavContentBottomPadding)
     ) {
       // Header: Unified AppHeader
       if (showHeader) {
         item {
           AppHeader(
             title = "Calendar",
-            leftContent = {
-              LiquidGlassButton(
+            rightContent = {
+              androidx.compose.material3.TextButton(
                 onClick = {
                   val currentDeviceDate = LocalDate.now()
                   viewModel.setSelectedCalendarDate(currentDeviceDate)
                   displayMonth = YearMonth.from(currentDeviceDate)
                 },
-                shape = RoundedCornerShape(10.dp),
-                variant = LiquidGlassVariant.Regular,
-                modifier = Modifier
-                  .height(34.dp)
-                  .testTag("calendar_today_btn"),
-                icon = {
-                  Icon(
-                    imageVector = Icons.Default.Today,
-                    contentDescription = "Jump to Today",
-                    tint = InkPrimary,
-                    modifier = Modifier.size(16.dp)
-                  )
-                }
+                modifier = Modifier.testTag("calendar_today_btn")
               ) {
+                Icon(
+                  imageVector = Icons.Default.Today,
+                  contentDescription = null,
+                  modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
                   text = "Today",
                   maxLines = 1,
-                  softWrap = false,
-                  overflow = TextOverflow.Ellipsis,
-                  style = TextStyle(
-                    fontFamily = StrongFontFamily,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = InkPrimary
-                  )
+                  softWrap = false
                 )
               }
-            },
-            actionText = "Add",
-            onActionClick = onNavigateToAddTask
+            }
           )
 
           Spacer(modifier = Modifier.height(10.dp))
@@ -301,43 +286,19 @@ fun CalendarScreen(
           modifier = Modifier
             .fillMaxWidth()
             .sectionEntrance(delayMs = 60),
-          horizontalArrangement = Arrangement.SpaceBetween,
+          horizontalArrangement = Arrangement.Start,
           verticalAlignment = Alignment.CenterVertically
         ) {
           Text(
             text = if (isToday) "TODAY'S AGENDA • $formattedSelected" else "AGENDA FOR $formattedSelected",
-            modifier = Modifier.weight(1f, fill = false),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            style = TextStyle(
-              fontSize = 11.sp,
-              fontWeight = FontWeight.Bold,
-              letterSpacing = 1.sp,
-              color = InkSecondary
+            style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
+              fontWeight = FontWeight.SemiBold,
+              letterSpacing = 0.8.sp,
+              color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
             )
           )
-
-          if (isToday) {
-            Spacer(modifier = Modifier.width(8.dp))
-            Box(
-              modifier = Modifier
-                .background(PillBackgroundDark, RoundedCornerShape(8.dp))
-                .border(0.75.dp, CardBorder, RoundedCornerShape(8.dp))
-                .padding(horizontal = 8.dp, vertical = 3.dp)
-            ) {
-              Text(
-                text = "Today",
-                maxLines = 1,
-                softWrap = false,
-                style = TextStyle(
-                  fontFamily = StrongFontFamily,
-                  fontSize = 11.sp,
-                  fontWeight = FontWeight.Bold,
-                  color = PillTextDark
-                )
-              )
-            }
-          }
         }
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -739,57 +700,63 @@ fun MonthViewCard(
             val hasHabits = activeHabits.any { it.isScheduledOn(cellDate) }
             val hasHabitDone = datesWithHabitCompletions.containsKey(dateKey)
 
+            val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+            val isTodayCell = cellDate == today
             Column(
               horizontalAlignment = Alignment.CenterHorizontally,
+              verticalArrangement = Arrangement.Center,
               modifier = Modifier
-                .width(36.dp)
+                .size(width = 44.dp, height = 48.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .clickable { onDateSelected(cellDate) }
                 .testTag("calendar_day_$dateKey")
             ) {
               Box(
                 modifier = Modifier
-                  .width(36.dp)
-                  .height(48.dp)
+                  .size(34.dp)
                   .clip(CircleShape)
-                  .bounceClick(scaleDown = 0.90f) { onDateSelected(cellDate) }
                   .then(
-                    if (isSelected) {
-                      Modifier
-                        .border(1.2.dp, com.example.ui.theme.LocalAppColors.current.oklchPrimary, CircleShape)
-                        .background(com.example.ui.theme.LocalAppColors.current.oklchPrimary.copy(alpha = if (isDarkMonth) 0.20f else 0.14f))
-                    } else {
-                      Modifier
+                    when {
+                      isSelected -> Modifier.background(scheme.primary, CircleShape)
+                      isTodayCell -> Modifier.border(1.5.dp, scheme.primary, CircleShape)
+                      else -> Modifier
                     }
                   ),
                 contentAlignment = Alignment.Center
               ) {
                 Text(
                   text = cellDate.dayOfMonth.toString(),
-                  style = TextStyle(
-                    fontSize = 13.sp,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                    color = if (isSelected) com.example.ui.theme.LocalAppColors.current.oklchPrimary else if (!isCurrent) InkMuted else if (cellDate == today) com.example.ui.theme.LocalAppColors.current.oklchPrimary else InkPrimary
+                  style = androidx.compose.material3.MaterialTheme.typography.bodyMedium.copy(
+                    fontWeight = if (isSelected || isTodayCell) FontWeight.SemiBold else FontWeight.Normal,
+                    color = when {
+                      isSelected -> scheme.onPrimary
+                      !isCurrent -> scheme.onSurfaceVariant.copy(alpha = 0.55f)
+                      isTodayCell -> scheme.primary
+                      else -> scheme.onSurface
+                    }
                   )
                 )
               }
 
-              // Multi-activity dots indicator (Tasks, Habits, Completed, Overdue)
+              Spacer(modifier = Modifier.height(3.dp))
+
               Row(
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.height(6.dp)
+                modifier = Modifier.height(5.dp)
               ) {
                 if (hasOverdue) {
-                  Box(modifier = Modifier.size(4.dp).background(AccentRed, CircleShape))
+                  Box(modifier = Modifier.size(4.dp).background(scheme.error, CircleShape))
                 } else if (allTasksDone) {
-                  Box(modifier = Modifier.size(4.dp).background(PillBackgroundDark, CircleShape))
+                  Box(modifier = Modifier.size(4.dp).background(scheme.primary, CircleShape))
                 } else if (hasTasks) {
-                  Box(modifier = Modifier.size(4.dp).background(AccentTerracotta, CircleShape))
+                  Box(modifier = Modifier.size(4.dp).background(scheme.primary, CircleShape))
                 }
 
                 if (hasHabitDone) {
-                  Box(modifier = Modifier.size(4.dp).background(PillBackgroundDark, CircleShape))
+                  Box(modifier = Modifier.size(4.dp).background(scheme.tertiary, CircleShape))
                 } else if (hasHabits) {
-                  Box(modifier = Modifier.size(4.dp).background(InkSecondary, CircleShape))
+                  Box(modifier = Modifier.size(4.dp).background(scheme.onSurfaceVariant.copy(alpha = 0.45f), CircleShape))
                 }
               }
             }
@@ -936,7 +903,11 @@ fun WeekViewCard(
               Box(
                 modifier = Modifier
                   .size(5.dp)
-                  .background(if (hasOverdue) AccentRed else AccentTerracotta, CircleShape)
+                  .background(
+                    if (hasOverdue) androidx.compose.material3.MaterialTheme.colorScheme.error
+                    else androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                    CircleShape
+                  )
               )
             } else {
               Spacer(modifier = Modifier.height(5.dp))

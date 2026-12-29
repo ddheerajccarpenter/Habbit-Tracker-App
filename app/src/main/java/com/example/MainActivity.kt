@@ -117,9 +117,16 @@ import com.example.ui.theme.PrimaryDarkCanvas
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Today
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.graphics.graphicsLayer
@@ -131,11 +138,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import dev.chrisbanes.haze.rememberHazeState
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.HazeTint
-import com.example.ui.components.LocalHazeState
 import com.example.ui.theme.LocalAppColors
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -321,8 +323,8 @@ class MainActivity : ComponentActivity() {
             )
           ) {
             val colors = LocalAppColors.current
-            val launchBg = if (isDark) colors.paperBackground else PaperBackground
-            val spinnerColor = if (isDark) Color.White else InkPrimary
+            val launchBg = colors.paperBackground
+            val spinnerColor = MaterialTheme.colorScheme.primary
             Box(
               modifier = Modifier
                 .fillMaxSize()
@@ -503,135 +505,50 @@ fun MainApp(
     }
   }
 
-  val hazeState = rememberHazeState()
+  Box(
+    modifier = Modifier
+      .fillMaxSize()
+      .background(MaterialTheme.colorScheme.background)
+  ) {
+    PredictiveNavigationHost(
+      navController = navController,
+      modifier = Modifier.fillMaxSize()
+    ) { destination ->
+      when (destination) {
+        is AppNavDestination.Main -> {
+          val pagerState = rememberPagerState(
+            initialPage = navController.selectedTab.coerceIn(0, destinations.size - 1),
+            pageCount = { destinations.size }
+          )
 
-  CompositionLocalProvider(LocalHazeState provides hazeState) {
-    Box(
-      modifier = Modifier
-        .fillMaxSize()
-        .background(PaperBackground)
-    ) {
-      PredictiveNavigationHost(
-        navController = navController,
-        modifier = Modifier.fillMaxSize()
-      ) { destination ->
-        when (destination) {
-          is AppNavDestination.Main -> {
-            val pagerState = rememberPagerState(
-              initialPage = navController.selectedTab.coerceIn(0, destinations.size - 1),
-              pageCount = { destinations.size }
-            )
-
-            // Keep pager and navController in sync ONLY when page settles, preventing mid-animation cancellation
-            LaunchedEffect(pagerState) {
-              androidx.compose.runtime.snapshotFlow { pagerState.settledPage }.collect { settled ->
-                if (navController.selectedTab != settled) {
-                  navController.switchTab(settled)
+          // Keep pager and navController in sync ONLY when page settles, preventing mid-animation cancellation
+          LaunchedEffect(pagerState) {
+            androidx.compose.runtime.snapshotFlow { pagerState.settledPage }.collect { settled ->
+              if (navController.selectedTab != settled) {
+                navController.switchTab(settled)
+              }
+            }
+          }
+          LaunchedEffect(navController.selectedTab) {
+            if (pagerState.currentPage != navController.selectedTab) {
+              try {
+                if (reduceMotion) {
+                  pagerState.scrollToPage(navController.selectedTab.coerceIn(0, destinations.size - 1))
+                } else {
+                  pagerState.animateScrollToPage(navController.selectedTab.coerceIn(0, destinations.size - 1))
                 }
-              }
+              } catch (_: Throwable) {}
             }
-            LaunchedEffect(navController.selectedTab) {
-              if (pagerState.currentPage != navController.selectedTab) {
-                try {
-                  if (reduceMotion) {
-                    pagerState.scrollToPage(navController.selectedTab.coerceIn(0, destinations.size - 1))
-                  } else {
-                    pagerState.animateScrollToPage(navController.selectedTab.coerceIn(0, destinations.size - 1))
-                  }
-                } catch (_: Throwable) {}
-              }
-            }
+          }
 
-            val pageOffsetProvider = remember(pagerState) {
-              { pagerState.currentPage + pagerState.currentPageOffsetFraction }
-            }
+          val currentDestination = destinations.getOrElse(navController.selectedTab) { AppDestination.TODAY }
+          val showFab = currentDestination == AppDestination.TODAY || currentDestination == AppDestination.CALENDAR
 
-            Box(
-              modifier = Modifier.fillMaxSize()
-            ) {
-              Box(
-                modifier = Modifier
-                  .fillMaxSize()
-                  .hazeSource(hazeState)
-                  .background(PaperBackground)
-              ) {
-                HorizontalPager(
-                  state = pagerState,
-                  userScrollEnabled = true,
-                  modifier = Modifier
-                    .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                ) { tabIndex ->
-                  when (destinations[tabIndex]) {
-                    AppDestination.TODAY -> {
-                      HomeScreen(
-                        viewModel = viewModel,
-                        onNavigateToAddTask = { navController.navigate(AppNavDestination.TaskDetail()) },
-                        onNavigateToAddHabit = { navController.navigate(AppNavDestination.HabitDetail()) },
-                        onQuickAdd = { navController.navigate(AppNavDestination.QuickCreate) },
-                        onTaskClick = { navController.navigate(AppNavDestination.TaskDetail(task = it)) },
-                        onHabitClick = { navController.navigate(AppNavDestination.HabitDetail(habit = it)) },
-                        onNavigateToSettings = { navController.switchTab(3) },
-                        onNavigateToSearch = { navController.navigate(AppNavDestination.Search) },
-                        onNavigateToTools = { navController.navigate(AppNavDestination.Tools) },
-                        onOpenFocusTimer = { navController.navigate(AppNavDestination.FocusTimer(25)) }
-                      )
-                    }
-                    AppDestination.CALENDAR -> {
-                      CalendarScreen(
-                        viewModel = viewModel,
-                        onNavigateToAddTask = { navController.navigate(AppNavDestination.TaskDetail()) },
-                        onTaskClick = { navController.navigate(AppNavDestination.TaskDetail(task = it)) },
-                        onHabitClick = { navController.navigate(AppNavDestination.HabitDetail(habit = it)) }
-                      )
-                    }
-                    AppDestination.INSIGHTS -> {
-                      ReportsScreen(
-                        onBack = null,
-                        onNavigateToAddTask = { navController.navigate(AppNavDestination.TaskDetail()) }
-                      )
-                    }
-                    AppDestination.SETTINGS -> {
-                      SettingsScreen(
-                        viewModel = viewModel,
-                        authViewModel = authViewModel,
-                        onBack = { navController.switchTab(0) },
-                        onNavigateToDiagnostics = { navController.navigate(AppNavDestination.Diagnostics) },
-                        onNavigateToTools = { navController.navigate(AppNavDestination.Tools) }
-                      )
-                    }
-                    AppDestination.PRODUCTIVITY -> {
-                      ProductivityScreen(
-                        viewModel = viewModel,
-                        onNavigateToAddTask = { navController.navigate(AppNavDestination.TaskDetail()) },
-                        onNavigateToAddHabit = { navController.navigate(AppNavDestination.HabitDetail()) },
-                        onQuickAdd = { navController.navigate(AppNavDestination.QuickCreate) },
-                        onTaskClick = { navController.navigate(AppNavDestination.TaskDetail(task = it)) },
-                        onHabitClick = { navController.navigate(AppNavDestination.HabitDetail(habit = it)) },
-                        onBackToHome = { navController.switchTab(0) },
-                        onSwipeToTools = { navController.switchTab(2) }
-                      )
-                    }
-                    AppDestination.HABITS -> {
-                      HabitListScreen(
-                        viewModel = viewModel,
-                        onNavigateToAddHabit = { navController.navigate(AppNavDestination.HabitDetail()) },
-                        onHabitClick = { navController.navigate(AppNavDestination.HabitDetail(habit = it)) },
-                        onBack = { navController.switchTab(0) }
-                      )
-                    }
-                  }
-                }
-              }
-
-              // Floating Liquid Glass Action Button (Quick Create)
-              AppFloatingAddButton(
-                onClick = { navController.navigate(AppNavDestination.QuickCreate) },
-                isOpen = navController.activeOverlay is AppNavOverlay.QuickCreate,
-                modifier = Modifier.align(Alignment.BottomEnd)
-              )
-
-              // Floating Liquid Glass Capsule Navigation Dock
+          Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = WindowInsets.statusBars,
+            bottomBar = {
               AppNavigationBar(
                 destinations = destinations,
                 selectedTab = navController.selectedTab,
@@ -640,19 +557,93 @@ fun MainApp(
                   if (targetIndex >= 0) {
                     navController.switchTab(targetIndex)
                   }
-                },
-                hazeState = hazeState,
-                externalPageOffsetProvider = pageOffsetProvider,
-                modifier = Modifier.align(Alignment.BottomCenter)
+                }
               )
+            },
+            floatingActionButton = {
+              if (showFab) {
+                AppFloatingAddButton(
+                  onClick = { navController.navigate(AppNavDestination.QuickCreate) },
+                  isOpen = navController.activeOverlay is AppNavOverlay.QuickCreate
+                )
+              }
+            }
+          ) { innerPadding ->
+            HorizontalPager(
+              state = pagerState,
+              userScrollEnabled = true,
+              modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+            ) { tabIndex ->
+              when (destinations[tabIndex]) {
+                AppDestination.TODAY -> {
+                  HomeScreen(
+                    viewModel = viewModel,
+                    onNavigateToAddTask = { navController.navigate(AppNavDestination.TaskDetail()) },
+                    onNavigateToAddHabit = { navController.navigate(AppNavDestination.HabitDetail()) },
+                    onQuickAdd = { navController.navigate(AppNavDestination.QuickCreate) },
+                    onTaskClick = { navController.navigate(AppNavDestination.TaskDetail(task = it)) },
+                    onHabitClick = { navController.navigate(AppNavDestination.HabitDetail(habit = it)) },
+                    onNavigateToSettings = { navController.switchTab(3) },
+                    onNavigateToSearch = { navController.navigate(AppNavDestination.Search) },
+                    onNavigateToTools = { navController.navigate(AppNavDestination.Tools) },
+                    onOpenFocusTimer = { navController.navigate(AppNavDestination.FocusTimer(25)) }
+                  )
+                }
+                AppDestination.CALENDAR -> {
+                  CalendarScreen(
+                    viewModel = viewModel,
+                    onNavigateToAddTask = { navController.navigate(AppNavDestination.TaskDetail()) },
+                    onTaskClick = { navController.navigate(AppNavDestination.TaskDetail(task = it)) },
+                    onHabitClick = { navController.navigate(AppNavDestination.HabitDetail(habit = it)) }
+                  )
+                }
+                AppDestination.INSIGHTS -> {
+                  ReportsScreen(
+                    onBack = null,
+                    onNavigateToAddTask = { navController.navigate(AppNavDestination.TaskDetail()) }
+                  )
+                }
+                AppDestination.SETTINGS -> {
+                  SettingsScreen(
+                    viewModel = viewModel,
+                    authViewModel = authViewModel,
+                    onBack = null,
+                    onNavigateToDiagnostics = { navController.navigate(AppNavDestination.Diagnostics) },
+                    onNavigateToTools = { navController.navigate(AppNavDestination.Tools) }
+                  )
+                }
+                AppDestination.PRODUCTIVITY -> {
+                  ProductivityScreen(
+                    viewModel = viewModel,
+                    onNavigateToAddTask = { navController.navigate(AppNavDestination.TaskDetail()) },
+                    onNavigateToAddHabit = { navController.navigate(AppNavDestination.HabitDetail()) },
+                    onQuickAdd = { navController.navigate(AppNavDestination.QuickCreate) },
+                    onTaskClick = { navController.navigate(AppNavDestination.TaskDetail(task = it)) },
+                    onHabitClick = { navController.navigate(AppNavDestination.HabitDetail(habit = it)) },
+                    onBackToHome = { navController.switchTab(0) },
+                    onSwipeToTools = { navController.switchTab(2) }
+                  )
+                }
+                AppDestination.HABITS -> {
+                  HabitListScreen(
+                    viewModel = viewModel,
+                    onNavigateToAddHabit = { navController.navigate(AppNavDestination.HabitDetail()) },
+                    onHabitClick = { navController.navigate(AppNavDestination.HabitDetail(habit = it)) },
+                    onBack = { navController.switchTab(0) }
+                  )
+                }
+              }
             }
           }
+        }
 
         is AppNavDestination.TaskDetail -> {
           Box(
             modifier = Modifier
               .fillMaxSize()
-              .hazeSource(hazeState)
+              .background(MaterialTheme.colorScheme.background)
               .windowInsetsPadding(WindowInsets.statusBars)
               .windowInsetsPadding(WindowInsets.navigationBars)
           ) {
@@ -671,7 +662,7 @@ fun MainApp(
           Box(
             modifier = Modifier
               .fillMaxSize()
-              .hazeSource(hazeState)
+              .background(MaterialTheme.colorScheme.background)
               .windowInsetsPadding(WindowInsets.statusBars)
               .windowInsetsPadding(WindowInsets.navigationBars)
           ) {
@@ -687,7 +678,7 @@ fun MainApp(
           Box(
             modifier = Modifier
               .fillMaxSize()
-              .hazeSource(hazeState)
+              .background(MaterialTheme.colorScheme.background)
               .windowInsetsPadding(WindowInsets.statusBars)
               .windowInsetsPadding(WindowInsets.navigationBars)
           ) {
@@ -705,7 +696,7 @@ fun MainApp(
           Box(
             modifier = Modifier
               .fillMaxSize()
-              .hazeSource(hazeState)
+              .background(MaterialTheme.colorScheme.background)
               .windowInsetsPadding(WindowInsets.statusBars)
               .windowInsetsPadding(WindowInsets.navigationBars)
           ) {
@@ -723,7 +714,7 @@ fun MainApp(
           Box(
             modifier = Modifier
               .fillMaxSize()
-              .hazeSource(hazeState)
+              .background(MaterialTheme.colorScheme.background)
               .windowInsetsPadding(WindowInsets.statusBars)
               .windowInsetsPadding(WindowInsets.navigationBars)
           ) {
@@ -739,7 +730,7 @@ fun MainApp(
           Box(
             modifier = Modifier
               .fillMaxSize()
-              .hazeSource(hazeState)
+              .background(MaterialTheme.colorScheme.background)
               .windowInsetsPadding(WindowInsets.statusBars)
               .windowInsetsPadding(WindowInsets.navigationBars)
           ) {
@@ -811,8 +802,7 @@ fun MainApp(
             viewModel.insertTask(task)
             navController.dismissOverlay()
           },
-          gestureState = navController.gestureState,
-          hazeState = hazeState
+          gestureState = navController.gestureState
         )
       }
 
@@ -840,7 +830,6 @@ fun MainApp(
 
       null -> {}
     }
-  }
   }
 
   // Single-time first launch permission dialog
@@ -1040,11 +1029,10 @@ fun MainApp(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                  text = "A new version of TDlxHT (v${update.version}) is ready with two-color liquid glass styling, multi-session habit discipline, and performance safeguards.",
-                  style = TextStyle(
-                    fontSize = 13.sp,
-                    color = InkSecondary,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                  text = "A new version of TDlxHT (v${update.version}) is ready with Material Design 3 styling, multi-session habit tracking, and performance improvements.",
+                  style = MaterialTheme.typography.bodyMedium.copy(
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
                   )
                 )
 

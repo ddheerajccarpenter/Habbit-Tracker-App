@@ -132,10 +132,6 @@ dependencies {
   implementation(libs.androidx.compose.ui.graphics)
   implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.core.ktx)
-  // Kyant0's upstream Compose Liquid Glass renderer (blur, lens refraction and highlights)
-  implementation("io.github.kyant0:backdrop:1.0.0")
-  // Skydoves Cloudy hardware-accelerated blur & glassmorphism
-  implementation("com.github.skydoves:cloudy:0.2.6")
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -160,8 +156,6 @@ dependencies {
   coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
   // Lottie Compose for animated icons
   implementation("com.airbnb.android:lottie-compose:6.6.2")
-  // Haze for real-time background blur & liquid glass
-  implementation(libs.haze)
   implementation(libs.androidx.webkit)
 
   testImplementation(libs.androidx.compose.ui.test.junit4)

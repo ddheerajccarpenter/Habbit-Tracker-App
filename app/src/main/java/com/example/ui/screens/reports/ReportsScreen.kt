@@ -126,7 +126,7 @@ fun ReportsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(top = 16.dp, bottom = FloatingNavContentBottomPadding + 56.dp)
+            contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp)
         ) {
             // Header
             item {
@@ -209,81 +209,35 @@ fun ReportsScreen(
 
                 Spacer(Modifier.height(12.dp))
 
-                // Actions: Save to Downloads & Share
+                // Actions: Save to Downloads & Share (Material 3 buttons)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Save Report Button
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .fluidLensedGlass(shape = InnerCornerShape, elevation = 2.dp)
-                            .bounceClick {
-                                viewModel.downloadMonthlyReport(context, isDark)
-                            },
-                        contentAlignment = Alignment.Center
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = { viewModel.downloadMonthlyReport(context, isDark) },
+                        modifier = Modifier.weight(1f).height(48.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.FileDownload,
-                                contentDescription = null,
-                                tint = InkPrimary,
-                                modifier = Modifier.size(17.dp)
-                            )
-                            Text(
-                                text = "Save Report",
-                                style = TextStyle(
-                                    fontFamily = StrongFontFamily,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = InkPrimary
-                                )
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Default.FileDownload,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Save Report", maxLines = 1)
                     }
 
-                    // Share Report Button (Liquid Glass)
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .fluidLensedGlass(
-                                shape = InnerCornerShape,
-                                elevation = 3.dp,
-                                borderWidth = 0.85.dp,
-                                isElevated = true,
-                                isInteractive = true,
-                                onClick = {
-                                    viewModel.shareMonthlyReport(context, isDark)
-                                }
-                            ),
-                        contentAlignment = Alignment.Center
+                    androidx.compose.material3.Button(
+                        onClick = { viewModel.shareMonthlyReport(context, isDark) },
+                        modifier = Modifier.weight(1f).height(48.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Share,
-                                contentDescription = null,
-                                tint = if (isDark) PrimaryAccentLime else InkPrimary,
-                                modifier = Modifier.size(17.dp)
-                            )
-                            Text(
-                                text = "Share",
-                                style = TextStyle(
-                                    fontFamily = StrongFontFamily,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isDark) PrimaryAccentLime else InkPrimary
-                                )
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Default.Share,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Share", maxLines = 1)
                     }
                 }
                 Spacer(Modifier.height(20.dp))
@@ -301,11 +255,11 @@ private fun StatsSection(stats: ReportStats) {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // Executive Score Bento Card
+        val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+        // Executive Score Hero Card
         BentoHeroCard(
             modifier = Modifier.fillMaxWidth().heroEntrance(delayMs = 40),
-            accentColor = OklchPurple,
-            cornerRadius = 18.dp
+            cornerRadius = 16.dp
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -315,8 +269,8 @@ private fun StatsSection(stats: ReportStats) {
                     progress = overallScore / 100f,
                     modifier = Modifier.size(68.dp),
                     strokeWidth = 7.dp,
-                    primaryColor = OklchPurple,
-                    secondaryColor = OklchIndigo
+                    primaryColor = scheme.primary,
+                    secondaryColor = scheme.surfaceContainerHighest
                 )
 
                 Spacer(Modifier.width(16.dp))
@@ -324,32 +278,30 @@ private fun StatsSection(stats: ReportStats) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "EXECUTIVE SCORE",
-                        style = TextStyle(
-                            fontFamily = StrongFontFamily,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp,
-                            color = OklchPurple
+                        style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 0.8.sp,
+                            color = scheme.primary
                         )
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = when {
-                            overallScore >= 80 -> "Optimal Momentum"
-                            overallScore >= 50 -> "Steady Progress"
-                            else -> "Building Cadence"
+                            overallScore >= 80 -> "Optimal momentum"
+                            overallScore >= 50 -> "Steady progress"
+                            else -> "Building cadence"
                         },
-                        style = TextStyle(
-                            fontFamily = StrongFontFamily,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = InkPrimary
+                        style = androidx.compose.material3.MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            color = scheme.onSurface
                         )
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = "${stats.tasksCompleted} Tasks • ${stats.habitsCompleted} Habits Met",
-                        style = TextStyle(fontSize = 12.sp, color = InkSecondary)
+                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall.copy(
+                            color = scheme.onSurfaceVariant
+                        )
                     )
                 }
             }
@@ -378,7 +330,13 @@ private fun StatsSection(stats: ReportStats) {
                 }
                 if (stats.tasksOverdue > 0) {
                     Spacer(Modifier.height(8.dp))
-                    Text("${stats.tasksOverdue} overdue", style = TextStyle(fontSize = 13.sp, color = com.example.ui.theme.AccentRed))
+                    Text(
+                        "${stats.tasksOverdue} overdue",
+                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall.copy(
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.error,
+                            fontWeight = FontWeight.Medium
+                        )
+                    )
                 }
             }
         }
@@ -410,11 +368,11 @@ private fun StatsSection(stats: ReportStats) {
             }
         }
 
-        // Smooth DesignBookmark StatCard completion trajectory area chart
+        // Smooth completion trajectory area chart using M3 primary role
         if (stats.dailyTaskCompletion.size >= 2) {
             AnimatedCompletionTrendCard(
                 points = stats.dailyTaskCompletion,
-                accentColor = OklchPurple
+                accentColor = androidx.compose.material3.MaterialTheme.colorScheme.primary
             )
         }
 
@@ -516,14 +474,28 @@ private fun AnimatedCompletionTrendCard(
             }
             Spacer(Modifier.height(12.dp))
 
-            Canvas(modifier = Modifier.fillMaxWidth().height(92.dp)) {
+            val gridColor = androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant
+            Canvas(modifier = Modifier.fillMaxWidth().height(96.dp)) {
                 val count = animPoints.size
                 if (count < 2) return@Canvas
                 val w = size.width
                 val h = size.height
+                val topPad = 8.dp.toPx()
+                val bottomPad = 8.dp.toPx()
+                val plotH = (h - topPad - bottomPad).coerceAtLeast(1f)
+                // Horizontal reference grid lines (100%, 50%, 0%)
+                listOf(0f, 0.5f, 1f).forEach { level ->
+                    val gy = topPad + level * plotH
+                    drawLine(
+                        color = gridColor,
+                        start = Offset(0f, gy),
+                        end = Offset(w, gy),
+                        strokeWidth = 1.dp.toPx()
+                    )
+                }
                 val coords = List(count) { i ->
                     val x = 6.dp.toPx() + (i.toFloat() / (count - 1).toFloat()) * (w - 12.dp.toPx())
-                    val y = 8.dp.toPx() + (1f - animPoints[i].value.coerceIn(0f, 1.05f)) * (h - 16.dp.toPx())
+                    val y = topPad + (1f - animPoints[i].value.coerceIn(0f, 1f)) * plotH
                     Offset(x, y)
                 }
 
@@ -547,15 +519,15 @@ private fun AnimatedCompletionTrendCard(
 
                 val areaPath = Path().apply {
                     addPath(strokePath)
-                    lineTo(coords.last().x, h)
-                    lineTo(coords.first().x, h)
+                    lineTo(coords.last().x, topPad + plotH)
+                    lineTo(coords.first().x, topPad + plotH)
                     close()
                 }
 
                 drawPath(
                     path = areaPath,
                     brush = Brush.verticalGradient(
-                        listOf(accentColor.copy(alpha = 0.28f), accentColor.copy(alpha = 0.02f))
+                        listOf(accentColor.copy(alpha = 0.24f), accentColor.copy(alpha = 0.02f))
                     )
                 )
                 drawPath(
@@ -564,8 +536,8 @@ private fun AnimatedCompletionTrendCard(
                     style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round)
                 )
                 val end = coords.last()
-                drawCircle(color = accentColor.copy(alpha = 0.24f), radius = 8.dp.toPx(), center = end)
-                drawCircle(color = accentColor, radius = 4.dp.toPx(), center = end)
+                drawCircle(color = accentColor.copy(alpha = 0.24f), radius = 7.dp.toPx(), center = end)
+                drawCircle(color = accentColor, radius = 3.5.dp.toPx(), center = end)
             }
         }
     }

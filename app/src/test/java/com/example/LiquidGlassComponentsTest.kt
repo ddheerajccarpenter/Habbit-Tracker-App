@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Text
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
@@ -33,9 +32,7 @@ import com.example.ui.navigation.AppFloatingAddButton
 import com.example.ui.navigation.AppNavigationBar
 import com.example.ui.theme.DarkColors
 import com.example.ui.theme.LightColors
-import com.example.ui.theme.LocalAppColors
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
+import com.example.ui.theme.MyApplicationTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -67,10 +64,9 @@ class LiquidGlassComponentsTest {
     var topActionClicks = 0
 
     rule.setContent {
-      CompositionLocalProvider(LocalAppColors provides LightColors) {
-        val haze = rememberHazeState()
+      MyApplicationTheme(darkTheme = false) {
         Box(modifier = Modifier.fillMaxSize()) {
-          Column(modifier = Modifier.fillMaxSize().hazeSource(haze).padding(16.dp)) {
+          Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
             LiquidGlassTopAppBar(
               title = "Today Light",
               actionIcon = Icons.Default.Search,
@@ -90,7 +86,9 @@ class LiquidGlassComponentsTest {
           }
           AppFloatingAddButton(
             onClick = { quickCreateClicks++ },
-            modifier = Modifier.align(Alignment.BottomEnd)
+            modifier = Modifier
+              .align(Alignment.BottomEnd)
+              .padding(end = 16.dp, bottom = 92.dp)
           )
           AppNavigationBar(
             destinations = dockDestinations,
@@ -124,7 +122,7 @@ class LiquidGlassComponentsTest {
     var selectedTab by mutableIntStateOf(1)
 
     rule.setContent {
-      CompositionLocalProvider(LocalAppColors provides DarkColors) {
+      MyApplicationTheme(darkTheme = true) {
         Box(modifier = Modifier.fillMaxSize()) {
           Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
             LiquidGlassTopAppBar(title = "Dark Optics")

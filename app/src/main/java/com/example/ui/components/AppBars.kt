@@ -2,24 +2,25 @@ package com.example.ui.components
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -27,29 +28,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.example.ui.theme.InkPrimary
-import com.example.ui.theme.LocalAppColors
-import com.example.ui.theme.SeramondeFontFamily
-import com.example.ui.theme.StrongFontFamily
 
 @Composable
 fun MaterialTopAppBar(
     title: String,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(22.dp),
+    shape: Shape = RoundedCornerShape(0.dp),
     onBack: (() -> Unit)? = null,
     backLabel: String = "Back",
     actionIcon: ImageVector? = null,
@@ -60,23 +54,19 @@ fun MaterialTopAppBar(
     leftContent: (@Composable () -> Unit)? = null,
     rightContent: (@Composable () -> Unit)? = null
 ) {
-    val colors = LocalAppColors.current
-    val isDark = colors.isDark
-    val hazeState = LocalHazeState.current
-
-    AppSurface(
+    val scheme = MaterialTheme.colorScheme
+    Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(58.dp),
-        shape = shape,
-        variant = MaterialVariant.Elevated,
-        borderWidth = 0.85.dp,
-        hazeState = hazeState
+            .height(60.dp),
+        color = scheme.surface,
+        contentColor = scheme.onSurface,
+        tonalElevation = 0.dp
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -84,21 +74,14 @@ fun MaterialTopAppBar(
                 modifier = Modifier.widthIn(min = 48.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
-                if (leftContent != null) {
-                    leftContent()
-                } else if (onBack != null) {
-                    LiquidGlassIconButton(
-                        onClick = onBack,
-                        contentDescription = backLabel,
-                        size = 42.dp,
-                        variant = MaterialVariant.Regular,
-                        shape = CircleShape
-                    ) {
+                when {
+                    leftContent != null -> leftContent()
+                    onBack != null -> IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = null,
-                            tint = colors.inkPrimary,
-                            modifier = Modifier.size(19.dp)
+                            contentDescription = backLabel,
+                            tint = scheme.onSurface,
+                            modifier = Modifier.size(24.dp)
                         )
                     }
                 }
@@ -106,13 +89,11 @@ fun MaterialTopAppBar(
 
             Text(
                 text = title,
-                style = TextStyle(
-                    fontFamily = SeramondeFontFamily,
-                    fontSize = 23.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = InkPrimary,
-                    textAlign = TextAlign.Center
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    color = scheme.onSurface
                 ),
+                textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -124,44 +105,29 @@ fun MaterialTopAppBar(
                 modifier = Modifier.widthIn(min = 48.dp),
                 contentAlignment = Alignment.CenterEnd
             ) {
-                if (rightContent != null) {
-                    LiquidGlassEffectContainer(spacing = 8.dp) {
+                when {
+                    rightContent != null -> MaterialEffectContainer(spacing = 4.dp) {
                         rightContent()
                     }
-                } else if (actionText != null && onActionClick != null) {
-                    val actionButtonTextColor = if (isDark) colors.blueHorizonAccent else colors.oklchPrimary
-                    LiquidGlassButton(
+                    actionText != null && onActionClick != null -> FilledTonalButton(
                         onClick = onActionClick,
-                        variant = MaterialVariant.Prominent,
-                        shape = CircleShape,
-                        modifier = Modifier
-                            .height(36.dp)
-                            .then(if (actionTestTag != null) Modifier.testTag(actionTestTag) else Modifier)
+                        modifier = if (actionTestTag != null) Modifier.testTag(actionTestTag) else Modifier
                     ) {
                         Text(
                             text = actionText,
-                            style = TextStyle(
-                                fontFamily = StrongFontFamily,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = actionButtonTextColor
-                            )
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            maxLines = 1
                         )
                     }
-                } else if (actionIcon != null && onActionClick != null) {
-                    LiquidGlassIconButton(
+                    actionIcon != null && onActionClick != null -> IconButton(
                         onClick = onActionClick,
-                        contentDescription = actionContentDescription,
-                        size = 42.dp,
-                        variant = MaterialVariant.Regular,
-                        shape = CircleShape,
                         modifier = if (actionTestTag != null) Modifier.testTag(actionTestTag) else Modifier
                     ) {
                         Icon(
                             imageVector = actionIcon,
-                            contentDescription = null,
-                            tint = colors.inkPrimary,
-                            modifier = Modifier.size(19.dp)
+                            contentDescription = actionContentDescription,
+                            tint = scheme.onSurface,
+                            modifier = Modifier.size(24.dp)
                         )
                     }
                 }
@@ -174,7 +140,7 @@ fun MaterialTopAppBar(
 fun LiquidGlassTopAppBar(
     title: String,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(22.dp),
+    shape: Shape = RoundedCornerShape(0.dp),
     onBack: (() -> Unit)? = null,
     backLabel: String = "Back",
     actionIcon: ImageVector? = null,
@@ -210,49 +176,22 @@ fun MaterialLinearProgress(
     trackColor: Color? = null,
     progressColor: Color? = null
 ) {
-    val colors = LocalAppColors.current
-    val isDark = colors.isDark
+    val scheme = MaterialTheme.colorScheme
     val animatedProgress by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
-        label = "liquidGlassLinearProgress"
+        animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
+        label = "m3LinearProgress"
     )
-
-    val resolvedTrack = trackColor ?: colors.progressBarTrack
-    val resolvedProgress = progressColor ?: colors.progressBarFilled
-
-    Box(
+    LinearProgressIndicator(
+        progress = { animatedProgress },
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .clip(shape)
-            .background(resolvedTrack)
-            .liquidGlassRim(shape = shape, isDark = isDark, borderWidth = 0.65.dp, variant = MaterialVariant.Subtle)
-    ) {
-        if (animatedProgress > 0f) {
-            val fluidBrush = Brush.horizontalGradient(
-                listOf(resolvedProgress.copy(alpha = 0.85f), resolvedProgress)
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(animatedProgress)
-                    .fillMaxHeight()
-                    .clip(shape)
-                    .background(fluidBrush)
-                    .drawWithCache {
-                        val sheen = Brush.verticalGradient(
-                            0f to Color.White.copy(alpha = 0.42f),
-                            0.5f to Color.White.copy(alpha = 0.10f),
-                            1f to Color.Transparent
-                        )
-                        onDrawWithContent {
-                            drawContent()
-                            drawRect(sheen)
-                        }
-                    }
-            )
-        }
-    }
+            .clip(shape),
+        color = progressColor ?: scheme.primary,
+        trackColor = trackColor ?: scheme.surfaceContainerHighest,
+        strokeCap = StrokeCap.Round
+    )
 }
 
 @Composable

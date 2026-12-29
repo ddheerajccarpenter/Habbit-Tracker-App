@@ -228,8 +228,8 @@ fun HomeScreen(
         .fillMaxSize()
         .padding(horizontal = 16.dp),
       contentPadding = PaddingValues(
-        top = 10.dp,
-        bottom = FloatingNavContentBottomPadding + 48.dp
+        top = 8.dp,
+        bottom = FloatingNavContentBottomPadding
       )
     ) {
       // ── Custom Minimal Header ──
@@ -293,7 +293,7 @@ fun HomeScreen(
                 androidx.compose.material3.DropdownMenu(
                   expanded = showHomeMenu,
                   onDismissRequest = { showHomeMenu = false },
-                  modifier = Modifier.background(LocalAppColors.current.surfaceElevated)
+                  containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh
                 ) {
                   androidx.compose.material3.DropdownMenuItem(
                     text = {
@@ -742,14 +742,56 @@ fun HomeScreen(
 
         if (todayTasks.isEmpty()) {
           item {
-            AppEmptyState(
-              icon = Icons.Default.Check,
-              title = "Nothing due today",
-              subtitle = "Add a task for later or enjoy a clear day.",
-              actionText = "Add Task",
-              onAction = onNavigateToAddTask,
-              modifier = Modifier.padding(vertical = 12.dp)
-            )
+            val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+            androidx.compose.material3.Surface(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
+              shape = RoundedCornerShape(16.dp),
+              color = scheme.surfaceContainerLow,
+              contentColor = scheme.onSurface
+            ) {
+              Row(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+              ) {
+                Box(
+                  modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(scheme.secondaryContainer),
+                  contentAlignment = Alignment.Center
+                ) {
+                  Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    tint = scheme.onSecondaryContainer,
+                    modifier = Modifier.size(20.dp)
+                  )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                  Text(
+                    text = "Nothing due today",
+                    style = androidx.compose.material3.MaterialTheme.typography.titleSmall.copy(
+                      fontWeight = FontWeight.SemiBold,
+                      color = scheme.onSurface
+                    )
+                  )
+                  Text(
+                    text = "All clear for today.",
+                    style = androidx.compose.material3.MaterialTheme.typography.bodySmall.copy(
+                      color = scheme.onSurfaceVariant
+                    )
+                  )
+                }
+                androidx.compose.material3.FilledTonalButton(onClick = onNavigateToAddTask) {
+                  Text("Add")
+                }
+              }
+            }
           }
         } else {
           // List view only — flat rows with dividers
@@ -771,9 +813,9 @@ fun HomeScreen(
             }
             if (index < todayTasks.size - 1) {
               HorizontalDivider(
-                thickness = 0.5.dp,
-                color = CardBorder,
-                modifier = Modifier.padding(start = 44.dp)
+                thickness = 1.dp,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant,
+                modifier = Modifier.padding(start = 60.dp)
               )
             }
           }
@@ -840,9 +882,8 @@ fun HomeScreen(
             }
             if (index < todayHabits.size - 1) {
               HorizontalDivider(
-                thickness = 0.5.dp,
-                color = CardBorder,
-                modifier = Modifier.padding(start = 44.dp)
+                thickness = 1.dp,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant
               )
             }
           }
@@ -958,7 +999,7 @@ fun HomeScreen(
       },
       modifier = Modifier
         .align(Alignment.BottomCenter)
-        .padding(bottom = FloatingNavContentBottomPadding + 8.dp)
+        .padding(bottom = 12.dp)
     )
   }
 }
@@ -1000,36 +1041,35 @@ fun TaskItemCard(
       )
     }
 
-    // 2. Center: Task Title & Metadata
-    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        if (task.colorTag != null) {
-          val tag = com.example.data.model.AppColorTag.fromId(task.colorTag)
-          if (tag != null) {
-            Box(
-              modifier = Modifier
-                .padding(end = 6.dp)
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(tag.color)
-            )
-          }
-        }
+    // 2. Center: Optional color dot + Task Title & Metadata aligned cleanly
+    val taskColorTag = task.colorTag?.let { com.example.data.model.AppColorTag.fromId(it) }
+    Row(
+      modifier = Modifier.weight(1f).padding(end = 8.dp),
+      verticalAlignment = Alignment.CenterVertically
+    ) {
+      if (taskColorTag != null) {
+        Box(
+          modifier = Modifier
+            .padding(end = 10.dp)
+            .size(10.dp)
+            .clip(CircleShape)
+            .background(taskColorTag.color)
+        )
+      }
+      Column(modifier = Modifier.weight(1f)) {
         AnimatedStrikeText(
           text = task.title,
           struck = task.isCompleted,
           activeColor = InkPrimary,
           struckColor = InkSecondary,
-          style = TextStyle(
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold
+          style = androidx.compose.material3.MaterialTheme.typography.titleMedium.copy(
+            fontWeight = FontWeight.Medium
           )
         )
-      }
 
-      Spacer(modifier = Modifier.height(3.dp))
+        Spacer(modifier = Modifier.height(2.dp))
 
-      Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
         val formattedTime = if (task.dueTime.isNotBlank()) formatTimeDisplay(task.dueTime, is24Hour) else ""
         val categoryAndTime = if (formattedTime.isNotBlank()) "${task.category} • $formattedTime" else task.category
         Text(
@@ -1050,15 +1090,20 @@ fun TaskItemCard(
 
         if (task.priority == TaskPriority.HIGH) {
           Spacer(modifier = Modifier.width(6.dp))
-          Text(
-            text = "HIGH",
-            style = TextStyle(
-              fontSize = 9.sp,
-              fontWeight = FontWeight.Bold,
-              letterSpacing = 0.5.sp,
-              color = InkSecondary
+          val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+          Box(
+            modifier = Modifier
+              .background(scheme.errorContainer, RoundedCornerShape(6.dp))
+              .padding(horizontal = 6.dp, vertical = 2.dp)
+          ) {
+            Text(
+              text = "High",
+              style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.SemiBold,
+                color = scheme.onErrorContainer
+              )
             )
-          )
+          }
         }
 
         if (task.isShortTerm) {
@@ -1068,6 +1113,7 @@ fun TaskItemCard(
             style = TextStyle(fontSize = 9.sp, fontWeight = FontWeight.Medium, color = InkSecondary)
           )
         }
+      }
       }
     }
 
@@ -1371,65 +1417,65 @@ fun HabitItemCard(
     horizontalArrangement = Arrangement.SpaceBetween,
     verticalAlignment = Alignment.CenterVertically
   ) {
-    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        if (habit.colorTag != null) {
-          val tag = com.example.data.model.AppColorTag.fromId(habit.colorTag)
-          if (tag != null) {
-            Box(
-              modifier = Modifier
-                .padding(end = 6.dp)
-                .size(10.dp)
-                .clip(CircleShape)
-                .background(tag.color)
+    val habitColorTag = habit.colorTag?.let { com.example.data.model.AppColorTag.fromId(it) }
+    Row(
+      modifier = Modifier.weight(1f).padding(end = 8.dp),
+      verticalAlignment = Alignment.CenterVertically
+    ) {
+      if (habitColorTag != null) {
+        Box(
+          modifier = Modifier
+            .padding(end = 12.dp)
+            .size(10.dp)
+            .clip(CircleShape)
+            .background(habitColorTag.color)
+        )
+      }
+      Column(modifier = Modifier.weight(1f)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          AnimatedStrikeText(
+            text = habit.name,
+            struck = isCompleted,
+            activeColor = InkPrimary,
+            struckColor = InkSecondary,
+            style = androidx.compose.material3.MaterialTheme.typography.titleMedium.copy(
+              fontWeight = FontWeight.Medium
+            )
+          )
+
+          if (streakDays > 0) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+              text = "${streakDays}d",
+              style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(
+                fontWeight = FontWeight.SemiBold,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.tertiary
+              )
             )
           }
         }
-        AnimatedStrikeText(
-          text = habit.name,
-          struck = isCompleted,
-          activeColor = InkPrimary,
-          struckColor = InkSecondary,
-          style = TextStyle(
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold
-          )
-        )
 
-        if (streakDays > 0) {
-          Spacer(modifier = Modifier.width(8.dp))
-          Text(
-            text = "${streakDays}d",
-            style = TextStyle(
-              fontSize = 13.sp,
-              fontWeight = FontWeight.Bold,
-              color = InkSecondary
-            )
-          )
-        }
-      }
+        Spacer(modifier = Modifier.height(2.dp))
 
-      Spacer(modifier = Modifier.height(4.dp))
-
-      val subtitleText = if (habit.targetValue > 1f) {
-        if (isCompleted) {
-          "${habit.targetValue.toInt()}/${habit.targetValue.toInt()} sessions completed"
-        } else if (currentSessions > 0) {
-          "$currentSessions/${habit.targetValue.toInt()} sessions • ${(habit.targetValue.toInt() - currentSessions)} remaining"
+        val subtitleText = if (habit.targetValue > 1f) {
+          if (isCompleted) {
+            "${habit.targetValue.toInt()}/${habit.targetValue.toInt()} sessions completed"
+          } else if (currentSessions > 0) {
+            "$currentSessions/${habit.targetValue.toInt()} sessions • ${(habit.targetValue.toInt() - currentSessions)} remaining"
+          } else {
+            "${habit.targetValue.toInt()} ${habit.targetUnit} daily"
+          }
         } else {
-          "${habit.targetValue.toInt()} ${habit.targetUnit} daily"
+          "${habit.category} • ${habit.frequency.displayName}"
         }
-      } else {
-        "${habit.category} • ${habit.frequency.displayName}"
-      }
 
-      Text(
-        text = subtitleText,
-        style = TextStyle(
-          fontSize = 13.sp,
-          color = InkSecondary
+        Text(
+          text = subtitleText,
+          style = androidx.compose.material3.MaterialTheme.typography.bodyMedium.copy(
+            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+          )
         )
-      )
+      }
     }
 
     if (isEditMode) {

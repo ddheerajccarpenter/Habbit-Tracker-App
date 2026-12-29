@@ -277,7 +277,7 @@ fun ToolsScreen(
           modifier = Modifier.padding(bottom = 12.dp)
         )
 
-        // Category Chips (Pinned, horizontal scroll with authentic Liquid Glass capsules)
+        // Category Chips (Material 3 FilterChip row)
         Row(
           modifier = Modifier
             .fillMaxWidth()
@@ -286,41 +286,19 @@ fun ToolsScreen(
         ) {
           ToolCategory.entries.forEach { category ->
             val isSelected = category == selectedCategory
-            LiquidGlassCapsule(
-              shape = RoundedCornerShape(percent = 50),
-              borderWidth = if (isSelected) 1.dp else 0.75.dp,
-              modifier = Modifier
-                .bounceClick {
-                  selectedCategory = category
-                  com.example.util.SoundManager.playSwipeNav(context)
-                }
-            ) {
-              val isDark = LocalAppColors.current.isDark
-              val pillBg = if (isSelected) {
-                if (isDark) Color.White.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.85f)
-              } else {
-                if (isDark) LocalAppColors.current.chipUnselected else Color.White.copy(alpha = 0.35f)
-              }
-              val textColor = if (isSelected) {
-                if (isDark) Color.White else Color(0xFF1C1C1E)
-              } else {
-                if (isDark) LocalAppColors.current.inkSecondary else Color(0xFF8E8E93)
-              }
-              Box(
-                modifier = Modifier
-                  .background(pillBg, RoundedCornerShape(percent = 50))
-                  .padding(horizontal = 14.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center
-              ) {
+            androidx.compose.material3.FilterChip(
+              selected = isSelected,
+              onClick = {
+                selectedCategory = category
+                com.example.util.SoundManager.playSwipeNav(context)
+              },
+              label = {
                 Text(
                   text = category.displayName,
-                  color = textColor,
-                  fontFamily = StrongFontFamily,
-                  fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                  fontSize = 13.sp
+                  maxLines = 1
                 )
               }
-            }
+            )
           }
         }
 

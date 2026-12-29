@@ -271,7 +271,7 @@ fun DiagnosticsScreen(
           DiagnosticItem(
             title = "Local App Cache & Sandbox",
             status = DiagnosticStatus.HEALTHY,
-            details = "Cache size: String.format(Locale.US, \"%.1f MB\", cacheSizeMb) • Updates staging: ${updatesDir.exists()}"
+            details = "Cache size: ${String.format(java.util.Locale.US, "%.1f MB", cacheSizeMb)} • Updates staging: ${updatesDir.exists()}"
           )
         )
         list
@@ -329,11 +329,14 @@ fun DiagnosticsScreen(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
       ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+          modifier = Modifier.weight(1f).padding(end = 8.dp),
+          verticalAlignment = Alignment.CenterVertically
+        ) {
           Box(
             modifier = Modifier
               .size(48.dp)
-              .border(1.2.dp, CardBorder, CircleShape)
+              .border(1.dp, CardBorder, CircleShape)
               .clip(CircleShape)
               .bounceClick { onNavigateBack() },
             contentAlignment = Alignment.Center
@@ -348,19 +351,23 @@ fun DiagnosticsScreen(
 
           Spacer(modifier = Modifier.width(12.dp))
 
-          Column {
+          Column(modifier = Modifier.weight(1f)) {
             Text(
               text = "System Diagnostics",
-              style = TextStyle(
-                fontFamily = StrongFontFamily,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = InkPrimary
-              )
+              style = androidx.compose.material3.MaterialTheme.typography.titleLarge.copy(
+                fontWeight = FontWeight.SemiBold,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface
+              ),
+              maxLines = 1,
+              overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
             Text(
-              text = "Connection health & service verification",
-              style = TextStyle(fontSize = 12.sp, color = InkSecondary)
+              text = "Connection health & checks",
+              style = androidx.compose.material3.MaterialTheme.typography.bodySmall.copy(
+                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+              ),
+              maxLines = 1,
+              overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
           }
         }
@@ -464,30 +471,27 @@ fun DiagnosticsScreen(
                     )
                   }
 
-                  // Strict two-color status badge
-                  val badgeBg = when (item.status) {
-                    DiagnosticStatus.HEALTHY, DiagnosticStatus.UP_TO_DATE -> PillBackgroundDark
-                    DiagnosticStatus.UPDATE_AVAILABLE -> PillBackgroundDark
-                    else -> PillBackgroundDark.copy(alpha = 0.15f)
-                  }
-                  val badgeText = when (item.status) {
-                    DiagnosticStatus.HEALTHY, DiagnosticStatus.UP_TO_DATE -> PillTextDark
-                    DiagnosticStatus.UPDATE_AVAILABLE -> PillTextDark
-                    else -> InkPrimary
+                  val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+                  val (badgeBg, badgeText) = when (item.status) {
+                    DiagnosticStatus.HEALTHY, DiagnosticStatus.UP_TO_DATE ->
+                      scheme.primaryContainer to scheme.onPrimaryContainer
+                    DiagnosticStatus.UPDATE_AVAILABLE ->
+                      scheme.tertiaryContainer to scheme.onTertiaryContainer
+                    DiagnosticStatus.CHECKING ->
+                      scheme.surfaceContainerHighest to scheme.onSurfaceVariant
+                    else ->
+                      scheme.errorContainer to scheme.onErrorContainer
                   }
 
                   Box(
                     modifier = Modifier
-                      .background(badgeBg, RoundedCornerShape(12.dp))
-                      .border(1.dp, CardBorder, RoundedCornerShape(12.dp))
-                      .padding(horizontal = 9.dp, vertical = 4.dp)
+                      .background(badgeBg, RoundedCornerShape(8.dp))
+                      .padding(horizontal = 8.dp, vertical = 4.dp)
                   ) {
                     Text(
                       text = item.status.label,
-                      style = TextStyle(
-                        fontFamily = StrongFontFamily,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
+                      style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
                         color = badgeText
                       )
                     )

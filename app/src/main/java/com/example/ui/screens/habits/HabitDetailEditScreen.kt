@@ -365,7 +365,10 @@ fun HabitDetailEditScreen(
           Spacer(modifier = Modifier.height(4.dp))
           Text(
             text = nameError!!,
-            style = TextStyle(fontSize = 12.sp, color = AccentRed, fontWeight = FontWeight.Medium),
+            style = androidx.compose.material3.MaterialTheme.typography.bodySmall.copy(
+              color = androidx.compose.material3.MaterialTheme.colorScheme.error,
+              fontWeight = FontWeight.Medium
+            ),
             modifier = Modifier.padding(start = 4.dp)
           )
         }
@@ -1072,10 +1075,8 @@ fun HabitDetailEditScreen(
               ) {
                 Text(
                   text = "Discard",
-                  style = TextStyle(
-                    fontFamily = StrongFontFamily,
-                    fontSize = 14.sp,
-                    color = Color.White,
+                  style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onErrorContainer,
                     fontWeight = FontWeight.Bold
                   )
                 )

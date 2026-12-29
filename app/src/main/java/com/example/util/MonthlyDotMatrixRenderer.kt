@@ -367,11 +367,12 @@ fun MonthlyDotMatrixComposable(
     val dayOffset = firstDay.dayOfWeek.value - 1
     val weekdays = listOf("M", "T", "W", "T", "F", "S", "S")
 
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
     val dotColors = listOf(
-        if (isDark) Color(0xFF2A2C30) else Color(0xFFEBEBF0),
-        if (isDark) Color(0x665E6E82) else Color(0x555E6E82),
-        if (isDark) Color(0xAA5E6E82) else Color(0x995E6E82),
-        Color(0xFF5E6E82)
+        scheme.surfaceContainerHighest,
+        scheme.primary.copy(alpha = 0.30f),
+        scheme.primary.copy(alpha = 0.62f),
+        scheme.primary
     )
 
     LiquidGlassCard(
