@@ -301,7 +301,8 @@ fun HomeScreen(
                 }
                 LiquidGlassMenu(
                   expanded = showHomeMenu,
-                  onDismissRequest = { showHomeMenu = false }
+                  onDismissRequest = { showHomeMenu = false },
+                  width = 256.dp
                 ) {
                   item(
                     label = if (isDashboardEditMode) "Finish customization" else "Customize dashboard",

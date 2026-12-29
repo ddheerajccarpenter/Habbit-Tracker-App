@@ -1068,8 +1068,10 @@ fun DayViewSelector(
           }
         }
         Spacer(modifier = Modifier.height(2.dp))
+        val tasksLabel = if (tasksCount == 1) "1 task" else "$tasksCount tasks"
+        val habitsLabel = if (habitsCount == 1) "1 habit" else "$habitsCount habits"
         Text(
-          text = "${selectedDate.format(DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.getDefault()))} • $tasksCount tasks, $habitsCount habits",
+          text = "${selectedDate.format(DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.getDefault()))} • $tasksLabel, $habitsLabel",
           style = androidx.compose.material3.MaterialTheme.typography.bodySmall.copy(
             color = scheme.onSurfaceVariant
           ),

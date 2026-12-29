@@ -1168,7 +1168,8 @@ fun TaskDetailEditScreen(
           GlassInput(
             value = newSubtaskText,
             onValueChange = { newSubtaskText = it },
-            placeholder = "Add a subtask (e.g. Finish numericals)",
+            placeholder = "Add a subtask...",
+            singleLine = true,
             modifier = Modifier.weight(1f)
           )
 

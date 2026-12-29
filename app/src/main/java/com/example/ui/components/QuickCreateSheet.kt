@@ -11,6 +11,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
@@ -463,7 +464,7 @@ fun QuickCreateMenu(
 @Composable
 private fun Modifier.clickableWithoutIndication(onClick: () -> Unit): Modifier {
   val interactionSource = remember { MutableInteractionSource() }
-  return androidx.compose.foundation.clickable(
+  return this.clickable(
     interactionSource = interactionSource,
     indication = null,
     onClick = onClick

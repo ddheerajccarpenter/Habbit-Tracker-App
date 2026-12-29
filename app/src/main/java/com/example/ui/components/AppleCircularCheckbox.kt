@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -105,12 +106,12 @@ fun AppleCircularCheckbox(
 
   val bgColor by animateColorAsState(
     targetValue = if (checked) accentColor else Color.Transparent,
-    animationSpec = if (reduceMotion) snap() else AppleMotionSpecs.CheckboxFill,
+    animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 1f, stiffness = 700f),
     label = "checkBg"
   )
   val borderColor by animateColorAsState(
     targetValue = if (checked) accentColor else scheme.outline,
-    animationSpec = if (reduceMotion) snap() else AppleMotionSpecs.CheckboxFill,
+    animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 1f, stiffness = 700f),
     label = "checkBorder"
   )
   val checkTint = if (accentColor == scheme.primary) scheme.onPrimary else Color.White

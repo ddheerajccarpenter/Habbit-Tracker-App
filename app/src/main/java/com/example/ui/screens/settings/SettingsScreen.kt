@@ -61,7 +61,6 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableIntStateOf
 import com.example.ui.components.FloatingNavContentBottomPadding
-import com.example.ui.components.InteractionLevel
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon

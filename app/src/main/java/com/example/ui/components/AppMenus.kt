@@ -80,7 +80,7 @@ fun LiquidGlassMenu(
   modifier: Modifier = Modifier,
   contentDescription: String = "Options",
   align: GlassMenuAlign = GlassMenuAlign.End,
-  width: Dp = 230.dp,
+  width: Dp = 256.dp,
   buttonSize: Dp = 48.dp
 ) {
   var expanded by remember { mutableStateOf(false) }
@@ -166,13 +166,11 @@ fun LiquidGlassMenu(
   onDismissRequest: () -> Unit,
   modifier: Modifier = Modifier,
   align: GlassMenuAlign = GlassMenuAlign.End,
-  width: Dp = 230.dp,
+  width: Dp = 256.dp,
   content: @Composable LiquidGlassMenuScope.() -> Unit
 ) {
-  val scopeImpl = remember { LiquidGlassMenuScopeImpl() }
-  scopeImpl.items.clear()
-  scopeImpl.content()
-  val items = scopeImpl.items
+  val scopeImpl = LiquidGlassMenuScopeImpl().apply { content() }
+  val items = scopeImpl.items.toList()
 
   val context = LocalContext.current
   val density = LocalDensity.current
@@ -180,8 +178,8 @@ fun LiquidGlassMenu(
   val reduceMotion = remember { isReducedMotionEnabled(context) }
   val coroutineScope = rememberCoroutineScope()
 
-  var isMounted by remember { mutableStateOf(false) }
-  val animProgress = remember { Animatable(0f) }
+  var isMounted by remember { mutableStateOf(expanded) }
+  val animProgress = remember { Animatable(if (expanded) 1f else 0f) }
 
   LaunchedEffect(expanded, reduceMotion) {
     if (expanded) {
@@ -207,7 +205,7 @@ fun LiquidGlassMenu(
     }
   }
 
-  if (isMounted || animProgress.value > 0.01f) {
+  if (isMounted) {
     val positionProvider = remember(align, density) {
       object : PopupPositionProvider {
         override fun calculatePosition(

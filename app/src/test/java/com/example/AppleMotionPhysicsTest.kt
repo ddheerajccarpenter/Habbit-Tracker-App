@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.components.GlassJellySlider
 import com.example.ui.components.GlassSwitch
+import com.example.ui.components.LiquidGlassMenu
 import com.example.ui.components.LiquidGlassNavigationDock
 import com.example.ui.motion.AnimatedStrikeText
 import com.example.ui.motion.AppleMotionSpecs
@@ -203,5 +204,46 @@ class AppleMotionPhysicsTest {
       assertEquals(2, selected.intValue)
     }
     compose.onNodeWithContentDescription("Insights").assertIsSelected()
+  }
+
+  @Test fun navigationBarSwitchesDestinationOnHoldAndSlideDrag() {
+    val selected = mutableIntStateOf(0)
+    compose.setContent {
+      MyApplicationTheme {
+        LiquidGlassNavigationDock(
+          destinations = AppDestination.entries.take(4),
+          selectedTab = selected.intValue,
+          onDestinationSelected = { selected.intValue = AppDestination.entries.indexOf(it) },
+          modifier = Modifier.width(360.dp).testTag("fluid_dock_drag")
+        )
+      }
+    }
+    compose.onNodeWithTag("fluid_dock_drag").performTouchInput {
+      swipe(Offset(width * 0.12f, centerY), Offset(width * 0.88f, centerY), 240)
+    }
+    compose.runOnIdle {
+      assertEquals(3, selected.intValue)
+    }
+    compose.onNodeWithContentDescription("Settings").assertIsSelected()
+  }
+
+  @Test fun liquidGlassMenuDisplaysAllItemsWithoutCollapsing() {
+    val expanded = mutableStateOf(true)
+    compose.setContent {
+      MyApplicationTheme {
+        LiquidGlassMenu(
+          expanded = expanded.value,
+          onDismissRequest = { expanded.value = false }
+        ) {
+          item(label = "Customize dashboard") {}
+          item(label = "Hide daily overview") {}
+          item(label = "Focus timer") {}
+        }
+      }
+    }
+    compose.waitForIdle()
+    compose.onNodeWithText("Customize dashboard").assertExists()
+    compose.onNodeWithText("Hide daily overview").assertExists()
+    compose.onNodeWithText("Focus timer").assertExists()
   }
 }
