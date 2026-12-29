@@ -2,6 +2,7 @@ package com.example.ui.components
 
 import android.content.Context
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
@@ -16,22 +17,33 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -53,9 +65,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
@@ -63,13 +73,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
@@ -81,10 +95,18 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -97,8 +119,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.data.model.AppColorTag
+import com.example.ui.motion.AppleMotionSpecs
+import com.example.ui.motion.areaPreservingStretch
+import com.example.ui.motion.projectMomentum
+import com.example.ui.motion.rubberClamp
 import com.example.ui.theme.OuterCornerShape
 import com.example.util.VibrationHelper
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -110,11 +138,13 @@ fun Modifier.paperDotBackground(): Modifier {
 }
 
 /**
- * Bottom clearance above the bottom edge of Scaffold content so rows clear the FAB.
- * (NavigationBar height is already handled by Scaffold innerPadding.)
+ * Inset-aware bottom clearance above the floating brown navigation pill and Quick Create FAB.
  */
 val FloatingNavContentBottomPadding: Dp
-  @Composable get() = 88.dp
+  @Composable get() {
+    val navInsets = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    return navInsets + 108.dp
+  }
 
 object PhysicalMotionSpecs {
   val MotionMicro = spring<Float>(dampingRatio = 0.85f, stiffness = 800f)
@@ -232,10 +262,10 @@ fun Modifier.sectionEntrance(delayMs: Int = 0): Modifier {
 fun Modifier.pulseEntrance(delayMs: Int = 80): Modifier = heroEntrance(delayMs)
 
 enum class InteractionLevel(val scaleDown: Float, val pressedAlpha: Float) {
-  MICRO(scaleDown = 0.98f, pressedAlpha = 1f),
-  SMALL(scaleDown = 0.98f, pressedAlpha = 1f),
-  MEDIUM(scaleDown = 0.97f, pressedAlpha = 1f),
-  MINIMAL(scaleDown = 0.99f, pressedAlpha = 1f)
+  MICRO(scaleDown = 0.97f, pressedAlpha = 0.96f),
+  SMALL(scaleDown = 0.955f, pressedAlpha = 0.94f),
+  MEDIUM(scaleDown = 0.94f, pressedAlpha = 0.92f),
+  MINIMAL(scaleDown = 0.985f, pressedAlpha = 0.97f)
 }
 
 fun isReducedMotionEnabled(context: Context): Boolean {
@@ -268,15 +298,55 @@ fun Modifier.bounceClick(
   if (!enabled || (onClick == null && onLongClick == null)) return this
   return composed {
     val context = LocalContext.current
+    val isReduced = remember { isReducedMotionEnabled(context) }
     val interactionSource = remember { MutableInteractionSource() }
-    val clipShape = shape ?: RoundedCornerShape(12.dp)
+    val isPressed by interactionSource.collectIsPressedAsState()
+    var isInstantPressed by remember { mutableStateOf(false) }
+    val effectivePressed = isInstantPressed || isPressed
+    val touchSlop = LocalViewConfiguration.current.touchSlop
+    val targetScale = if (effectivePressed && !isReduced) scaleDown.coerceIn(0.86f, 0.995f) else 1f
+    val targetAlpha = if (effectivePressed) level.pressedAlpha else 1f
+    val scale by animateFloatAsState(
+      targetValue = targetScale,
+      animationSpec = if (isReduced) snap() else AppleMotionSpecs.Press,
+      label = "softPillowScale"
+    )
+    val pressAlpha by animateFloatAsState(
+      targetValue = targetAlpha,
+      animationSpec = if (isReduced) snap() else AppleMotionSpecs.Press,
+      label = "softPillowAlpha"
+    )
+    val clipShape = shape ?: RoundedCornerShape(14.dp)
 
     this
+      .pointerInput(enabled, touchSlop) {
+        awaitEachGesture {
+          val down = awaitFirstDown(requireUnconsumed = false)
+          isInstantPressed = true
+          val startPos = down.position
+          try {
+            while (true) {
+              val event = awaitPointerEvent()
+              val change = event.changes.firstOrNull { it.id == down.id } ?: break
+              if (!change.pressed || (change.position - startPos).getDistance() > touchSlop) {
+                break
+              }
+            }
+          } finally {
+            isInstantPressed = false
+          }
+        }
+      }
+      .graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+        alpha = pressAlpha
+      }
       .clip(clipShape)
       .glassFocusRing(interactionSource, clipShape)
       .combinedClickable(
         interactionSource = interactionSource,
-        indication = ripple(),
+        indication = ripple(bounded = true),
         enabled = enabled,
         onLongClick = if (onLongClick != null) {
           {
@@ -687,7 +757,7 @@ fun GlassMenuItem(
 }
 
 /**
- * Native Material Design 3 Switch.
+ * Expressive Material Design 3 spring switch with 1:1 horizontal swipe & soft-pillow compression.
  */
 @Composable
 fun GlassSwitch(
@@ -699,17 +769,181 @@ fun GlassSwitch(
   ariaLabel: String? = null
 ) {
   val context = LocalContext.current
-  Switch(
-    checked = checked,
-    onCheckedChange = {
-      VibrationHelper.tick(context)
-      onCheckedChange(it)
-    },
-    enabled = enabled,
-    modifier = modifier.semantics {
-      if (ariaLabel != null) contentDescription = ariaLabel
+  val density = LocalDensity.current
+  val scheme = MaterialTheme.colorScheme
+  val reduceMotion = remember { isReducedMotionEnabled(context) }
+  val interactionSource = remember { MutableInteractionSource() }
+  val scope = rememberCoroutineScope()
+  val checkedState by rememberUpdatedState(checked)
+  val onCheckedChangeState by rememberUpdatedState(onCheckedChange)
+
+  val activeTrackColor = tint?.takeIf { it != Color.Unspecified } ?: scheme.primary
+  val offTrackColor = scheme.surfaceContainerHighest
+  val offBorderColor = scheme.outline
+
+  val trackWidth = 52.dp
+  val trackHeight = 32.dp
+  val baseThumbSize = 24.dp
+  val thumbPadding = 4.dp
+  val maxThumbOffset = with(density) { (trackWidth - baseThumbSize - (thumbPadding * 2)).toPx() }.coerceAtLeast(1f)
+  val maxStretchPx = with(density) { 6.dp.toPx() }
+
+  val progressAnim = remember { Animatable(if (checked) 1f else 0f) }
+  val stretchAnim = remember { Animatable(0f) }
+  var isDragging by remember { mutableStateOf(false) }
+  var isPressed by remember { mutableStateOf(false) }
+  var travelDirection by remember { mutableFloatStateOf(if (checked) 1f else -1f) }
+  var releaseVelocityUnit by remember { mutableFloatStateOf(0f) }
+
+  LaunchedEffect(checked, isDragging, reduceMotion) {
+    if (isDragging) return@LaunchedEffect
+    val target = if (checked) 1f else 0f
+    if (reduceMotion) {
+      progressAnim.snapTo(target)
+      stretchAnim.snapTo(0f)
+      releaseVelocityUnit = 0f
+    } else {
+      val prev = progressAnim.value
+      travelDirection = if (target >= prev) 1f else -1f
+      val initVel = releaseVelocityUnit
+      releaseVelocityUnit = 0f
+      if (abs(target - prev) > 0.01f) {
+        launch {
+          stretchAnim.animateTo(0f, AppleMotionSpecs.ToggleStretch, initialVelocity = 6.0f)
+        }
+      }
+      progressAnim.animateTo(
+        targetValue = target,
+        animationSpec = if (abs(initVel) > 0.3f) AppleMotionSpecs.MomentumThrow else AppleMotionSpecs.TogglePosition,
+        initialVelocity = initVel
+      )
     }
+  }
+
+  val pressScale by animateFloatAsState(
+    targetValue = if ((isPressed || isDragging) && enabled && !reduceMotion) 0.94f else 1f,
+    animationSpec = if (reduceMotion) snap() else AppleMotionSpecs.Press,
+    label = "switchPillowScale"
   )
+
+  val pClamped = progressAnim.value.coerceIn(0f, 1f)
+  val trackBgColor = lerpColor(offTrackColor, activeTrackColor, pClamped)
+  val trackBorderColor = lerpColor(offBorderColor, activeTrackColor, pClamped)
+  val thumbColor = lerpColor(scheme.outline, scheme.onPrimary, pClamped)
+
+  val speedFraction = (abs(progressAnim.velocity) / 7f).coerceIn(0f, 0.55f)
+  val stretchFactor = if (reduceMotion) 0f else (stretchAnim.value.coerceIn(0f, 1f) + speedFraction).coerceIn(0f, 1f)
+  val growPx = stretchFactor * maxStretchPx
+  val growDp = with(density) { growPx.toDp() }
+  val baseTranslationX = pClamped * maxThumbOffset
+  val thumbTranslationX = if (travelDirection > 0f) {
+    (baseTranslationX - growPx * pClamped).coerceIn(0f, maxThumbOffset)
+  } else {
+    baseTranslationX.coerceIn(0f, maxThumbOffset)
+  }
+  val thumbSizeOffset = if (isPressed || isDragging) 2.dp else 0.dp
+
+  Box(
+    modifier = modifier
+      .size(width = trackWidth, height = 48.dp)
+      .alpha(if (enabled) 1f else 0.42f)
+      .graphicsLayer {
+        scaleX = pressScale
+        scaleY = pressScale
+      }
+      .pointerInput(enabled, maxThumbOffset) {
+        if (!enabled) return@pointerInput
+        val tracker = VelocityTracker()
+        val touchSlop = viewConfiguration.touchSlop
+        awaitEachGesture {
+          tracker.resetTracking()
+          val down = awaitFirstDown(requireUnconsumed = false)
+          isPressed = true
+          val startX = down.position.x
+          val initialProgress = progressAnim.value
+          var movedDrag = false
+          try {
+            while (true) {
+              val event = awaitPointerEvent()
+              val change = event.changes.firstOrNull { it.id == down.id } ?: break
+              if (change.changedToUpIgnoreConsumed()) {
+                if (movedDrag) change.consume()
+                break
+              }
+              if (change.positionChanged()) {
+                tracker.addPointerInputChange(change)
+                val dx = change.position.x - startX
+                if (!movedDrag && abs(dx) > touchSlop) {
+                  movedDrag = true
+                  isDragging = true
+                }
+                if (movedDrag) {
+                  change.consume()
+                  val nextProgress = (initialProgress + dx / maxThumbOffset).coerceIn(0f, 1f)
+                  travelDirection = if (nextProgress >= progressAnim.value) 1f else -1f
+                  scope.launch { progressAnim.snapTo(nextProgress) }
+                }
+              }
+            }
+          } finally {
+            val wasDragged = isDragging
+            isDragging = false
+            isPressed = false
+            if (wasDragged) {
+              val velUnitPerSec = tracker.calculateVelocity().x / maxThumbOffset
+              val projected = projectMomentum(progressAnim.value, velUnitPerSec, decelerationRate = 0.990f)
+              val nextChecked = projected >= 0.5f
+              releaseVelocityUnit = velUnitPerSec
+              if (nextChecked != checkedState) {
+                VibrationHelper.tick(context)
+                onCheckedChangeState(nextChecked)
+              } else if (!reduceMotion) {
+                scope.launch {
+                  progressAnim.animateTo(
+                    if (nextChecked) 1f else 0f,
+                    AppleMotionSpecs.MomentumThrow,
+                    initialVelocity = velUnitPerSec
+                  )
+                }
+              }
+            }
+          }
+        }
+      }
+      .glassFocusRing(interactionSource, CircleShape)
+      .toggleable(
+        value = checked,
+        enabled = enabled,
+        role = Role.Switch,
+        interactionSource = interactionSource,
+        indication = null
+      ) { newValue ->
+        VibrationHelper.tick(context)
+        onCheckedChange(newValue)
+      }
+      .semantics {
+        if (ariaLabel != null) contentDescription = ariaLabel
+      },
+    contentAlignment = Alignment.Center
+  ) {
+    Box(
+      modifier = Modifier
+        .size(trackWidth, trackHeight)
+        .clip(CircleShape)
+        .background(trackBgColor)
+        .border(1.2.dp, trackBorderColor, CircleShape)
+        .padding(thumbPadding),
+      contentAlignment = Alignment.CenterStart
+    ) {
+      Box(
+        modifier = Modifier
+          .offset { IntOffset(x = thumbTranslationX.roundToInt(), y = 0) }
+          .size(width = baseThumbSize + growDp + thumbSizeOffset, height = baseThumbSize + thumbSizeOffset)
+          .clip(CircleShape)
+          .background(thumbColor)
+      )
+    }
+  }
 }
 
 /**
@@ -1016,7 +1250,54 @@ fun GlassJellySlider(
   formatValue: (Float) -> String = { "${it.roundToInt()}" },
   onValueChangeFinished: (() -> Unit)? = null
 ) {
+  val context = LocalContext.current
+  val density = LocalDensity.current
   val scheme = MaterialTheme.colorScheme
+  val reduceMotion = remember { isReducedMotionEnabled(context) }
+  val scope = rememberCoroutineScope()
+  val onValueChangeState by rememberUpdatedState(onValueChange)
+  val onFinishedState by rememberUpdatedState(onValueChangeFinished)
+
+  val span = (valueRange.endInclusive - valueRange.start).coerceAtLeast(0.001f)
+  val normalizedTarget = ((value - valueRange.start) / span).coerceIn(0f, 1f)
+
+  val ratioAnim = remember { Animatable(normalizedTarget) }
+  val dropLagRatio = remember { Animatable(normalizedTarget) }
+  val dropLift = remember { Animatable(0f) }
+  var isDragging by remember { mutableStateOf(false) }
+
+  LaunchedEffect(normalizedTarget, isDragging, reduceMotion) {
+    if (!isDragging) {
+      if (reduceMotion) {
+        ratioAnim.snapTo(normalizedTarget)
+        dropLagRatio.snapTo(normalizedTarget)
+      } else {
+        ratioAnim.animateTo(normalizedTarget, AppleMotionSpecs.JellyRelease)
+      }
+    }
+  }
+
+  LaunchedEffect(ratioAnim.value, isDragging, reduceMotion) {
+    if (reduceMotion) {
+      dropLagRatio.snapTo(ratioAnim.value)
+    } else if (isDragging) {
+      dropLagRatio.animateTo(ratioAnim.value, AppleMotionSpecs.ToggleStretch)
+    } else {
+      dropLagRatio.animateTo(ratioAnim.value, AppleMotionSpecs.DefaultUi)
+    }
+  }
+
+  LaunchedEffect(isDragging, reduceMotion) {
+    if (reduceMotion) {
+      dropLift.snapTo(if (isDragging) 1f else 0f)
+    } else {
+      dropLift.animateTo(
+        if (isDragging) 1f else 0f,
+        if (isDragging) AppleMotionSpecs.JellyDrop else AppleMotionSpecs.DefaultUi
+      )
+    }
+  }
+
   Column(modifier = modifier.fillMaxWidth()) {
     Row(
       modifier = Modifier.fillMaxWidth(),
@@ -1030,7 +1311,7 @@ fun GlassJellySlider(
       Text(
         text = formatValue(value),
         style = MaterialTheme.typography.labelLarge.copy(
-          fontWeight = FontWeight.SemiBold,
+          fontWeight = FontWeight.Bold,
           color = scheme.primary
         )
       )
@@ -1039,13 +1320,179 @@ fun GlassJellySlider(
         style = MaterialTheme.typography.labelSmall.copy(color = scheme.onSurfaceVariant)
       )
     }
-    Slider(
-      value = value.coerceIn(valueRange.start, valueRange.endInclusive),
-      onValueChange = onValueChange,
-      valueRange = valueRange,
-      onValueChangeFinished = onValueChangeFinished,
-      modifier = Modifier.fillMaxWidth()
-    )
+
+    BoxWithConstraints(
+      modifier = Modifier
+        .fillMaxWidth()
+        .height(48.dp),
+      contentAlignment = Alignment.CenterStart
+    ) {
+      val widthPx = with(density) { maxWidth.toPx() }.coerceAtLeast(48f)
+      val radiusPx = with(density) { 12.dp.toPx() }
+      val trackSpanPx = (widthPx - 2f * radiusPx).coerceAtLeast(1f)
+      val thumbCenterPx = radiusPx + ratioAnim.value.coerceIn(-0.04f, 1.04f) * trackSpanPx
+      val dropCenterPx = radiusPx + dropLagRatio.value.coerceIn(-0.04f, 1.04f) * trackSpanPx
+      val speedPx = abs(ratioAnim.velocity) * trackSpanPx
+      val (stretchMajor, stretchMinor) = if (reduceMotion) {
+        1f to 1f
+      } else {
+        areaPreservingStretch(speedPx, maxStretch = 0.24f, velocityScale = 2200f)
+      }
+      val pressScale = if (isDragging && !reduceMotion) 1.15f else 1f
+      val currentDisplayValue = valueRange.start + ratioAnim.value.coerceIn(0f, 1f) * span
+
+      Box(
+        modifier = Modifier
+          .fillMaxSize()
+          .pointerInput(valueRange, trackSpanPx) {
+            awaitEachGesture {
+              val down = awaitFirstDown(requireUnconsumed = false)
+              isDragging = true
+              fun updateFromX(rawX: Float, animateFollow: Boolean) {
+                val rawNorm = ((rawX - radiusPx) / trackSpanPx)
+                val elasticNorm = rubberClamp(rawNorm, 0f, 1f, dimension = 0.12f)
+                val clampedValue = valueRange.start + elasticNorm.coerceIn(0f, 1f) * span
+                scope.launch {
+                  if (animateFollow && !reduceMotion) {
+                    ratioAnim.animateTo(elasticNorm, AppleMotionSpecs.JellyFollow)
+                  } else {
+                    ratioAnim.snapTo(elasticNorm)
+                  }
+                }
+                onValueChangeState(clampedValue)
+              }
+              updateFromX(down.position.x, animateFollow = true)
+              try {
+                while (true) {
+                  val event = awaitPointerEvent()
+                  val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                  if (change.changedToUpIgnoreConsumed()) {
+                    change.consume()
+                    break
+                  }
+                  if (change.positionChanged()) {
+                    change.consume()
+                    updateFromX(change.position.x, animateFollow = false)
+                  }
+                }
+              } finally {
+                isDragging = false
+                if (!reduceMotion) {
+                  scope.launch {
+                    ratioAnim.animateTo(ratioAnim.value.coerceIn(0f, 1f), AppleMotionSpecs.JellyRelease)
+                  }
+                }
+                VibrationHelper.tick(context)
+                onFinishedState?.invoke()
+              }
+            }
+          },
+        contentAlignment = Alignment.CenterStart
+      ) {
+        // Rounded M3 track with smooth filled active segment
+        Box(
+          modifier = Modifier
+            .fillMaxWidth()
+            .height(8.dp)
+            .clip(CircleShape)
+            .background(scheme.surfaceContainerHighest)
+        ) {
+          Box(
+            modifier = Modifier
+              .width(with(density) { thumbCenterPx.coerceIn(0f, widthPx).toDp() })
+              .fillMaxHeight()
+              .clip(CircleShape)
+              .background(scheme.primary)
+          )
+        }
+
+        // Solid circular pillow-tactile thumb
+        Box(
+          modifier = Modifier
+            .offset {
+              IntOffset(x = (thumbCenterPx - radiusPx).roundToInt(), y = 0)
+            }
+            .size(24.dp)
+            .graphicsLayer {
+              scaleX = stretchMajor * pressScale
+              scaleY = stretchMinor * pressScale
+              shadowElevation = if (isDragging) 8f else 4f
+              shape = CircleShape
+              clip = false
+            }
+            .clip(CircleShape)
+            .background(scheme.primary)
+            .border(2.5.dp, scheme.surfaceContainerLowest, CircleShape)
+        )
+
+        // Rising value pill tooltip while dragging
+        val dropAlpha = ((dropLift.value - 0.15f) / 0.6f).coerceIn(0f, 1f)
+        if (dropAlpha > 0.02f) {
+          val tiltDeg = ((dropCenterPx - thumbCenterPx) * 0.85f).coerceIn(-20f, 20f)
+          val risePx = with(density) { (-34.dp).toPx() } * dropLift.value
+          val bubbleRadiusPx = with(density) { 18.dp.toPx() }
+          Box(
+            modifier = Modifier
+              .offset {
+                IntOffset(
+                  x = (dropCenterPx - bubbleRadiusPx).roundToInt(),
+                  y = risePx.roundToInt()
+                )
+              }
+              .size(36.dp)
+              .graphicsLayer {
+                alpha = dropAlpha
+                val s = 0.6f + 0.4f * dropLift.value
+                scaleX = s
+                scaleY = s
+                rotationZ = tiltDeg
+              }
+              .clip(CircleShape)
+              .background(scheme.primary),
+            contentAlignment = Alignment.Center
+          ) {
+            Text(
+              text = formatValue(currentDisplayValue),
+              style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.Bold,
+                color = scheme.onPrimary
+              ),
+              maxLines = 1
+            )
+          }
+        }
+      }
+    }
+
+    if (showTicks) {
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 11.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top
+      ) {
+        val currentProgress = ratioAnim.value.coerceIn(0f, 1f)
+        for (i in 0..8) {
+          val frac = i / 8f
+          val lit = frac <= currentProgress && currentProgress > 0.02f
+          val isMajor = i % 2 == 0
+          Box(
+            modifier = Modifier
+              .width(2.dp)
+              .height(if (isMajor) 7.dp else 4.dp)
+              .clip(CircleShape)
+              .background(
+                when {
+                  lit -> scheme.primary
+                  isMajor -> scheme.outline
+                  else -> scheme.outlineVariant
+                }
+              )
+          )
+        }
+      }
+    }
   }
 }
 

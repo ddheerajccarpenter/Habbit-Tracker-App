@@ -27,7 +27,11 @@ fun AppNavigationBar(
         destinations = activeDestinations,
         selectedTab = selectedTab.coerceIn(0, activeDestinations.lastIndex),
         onDestinationSelected = onDestinationSelected,
-        modifier = modifier
+        modifier = modifier,
+        externalPageOffsetProvider = externalPageOffsetProvider,
+        externalPageOffset = externalPageOffset,
+        onDragOffset = onDragOffset,
+        onDragReleased = onDragReleased
     )
 }
 

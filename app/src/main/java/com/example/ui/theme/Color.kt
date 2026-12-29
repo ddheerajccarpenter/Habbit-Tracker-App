@@ -4,71 +4,84 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-// Material Design 3 Dark Surface Hierarchy (OLED-friendly pitch-black base + tonal elevation)
+// Material Design 3 Dark Surface Hierarchy (OLED pitch-black canvas + warm espresso tonal elevation)
 val M3DarkBackground = Color(0xFF000000)
 val M3DarkSurface = Color(0xFF000000)
 val M3DarkSurfaceDim = Color(0xFF000000)
-val M3DarkSurfaceBright = Color(0xFF2B2E35)
+val M3DarkSurfaceBright = Color(0xFF312822)
 val M3DarkSurfaceContainerLowest = Color(0xFF000000)
-val M3DarkSurfaceContainerLow = Color(0xFF121316)
-val M3DarkSurfaceContainer = Color(0xFF181A1E)
-val M3DarkSurfaceContainerHigh = Color(0xFF212429)
-val M3DarkSurfaceContainerHighest = Color(0xFF2B2E35)
-val M3DarkOnSurface = Color(0xFFF2F2F4)
-val M3DarkOnSurfaceVariant = Color(0xFFA6AAB2)
-val M3DarkMuted = Color(0xFF91969F)
-val M3DarkOutline = Color(0xFF4A4E57)
-val M3DarkOutlineVariant = Color(0xFF272A30)
+val M3DarkSurfaceContainerLow = Color(0xFF15110E)
+val M3DarkSurfaceContainer = Color(0xFF1D1714)
+val M3DarkSurfaceContainerHigh = Color(0xFF261F1B)
+val M3DarkSurfaceContainerHighest = Color(0xFF312822)
+val M3DarkOnSurface = Color(0xFFF5EDE7)
+val M3DarkOnSurfaceVariant = Color(0xFFC4B5A9)
+val M3DarkMuted = Color(0xFFAFA094)
+val M3DarkOutline = Color(0xFF5E4E43)
+val M3DarkOutlineVariant = Color(0xFF3A3029)
 
-val M3DarkPrimary = Color(0xFF7FCFFF)
-val M3DarkOnPrimary = Color(0xFF00344C)
-val M3DarkPrimaryContainer = Color(0xFF004C6D)
-val M3DarkOnPrimaryContainer = Color(0xFFC5E7FF)
-val M3DarkSecondary = Color(0xFFB5CAD9)
-val M3DarkOnSecondary = Color(0xFF1F3340)
-val M3DarkSecondaryContainer = Color(0xFF2B3E4C)
-val M3DarkOnSecondaryContainer = Color(0xFFD5E8F6)
-val M3DarkTertiary = Color(0xFFD5BFE4)
-val M3DarkOnTertiary = Color(0xFF392A47)
-val M3DarkTertiaryContainer = Color(0xFF50405F)
-val M3DarkOnTertiaryContainer = Color(0xFFF0DBFF)
+val M3DarkPrimary = Color(0xFFE2BA9A)
+val M3DarkOnPrimary = Color(0xFF3C2010)
+val M3DarkPrimaryContainer = Color(0xFF573624)
+val M3DarkOnPrimaryContainer = Color(0xFFFFE7D5)
+val M3DarkSecondary = Color(0xFFD7C2B4)
+val M3DarkOnSecondary = Color(0xFF36261C)
+val M3DarkSecondaryContainer = Color(0xFF47362B)
+val M3DarkOnSecondaryContainer = Color(0xFFF4E2D5)
+val M3DarkTertiary = Color(0xFFA9CEB6)
+val M3DarkOnTertiary = Color(0xFF1A3525)
+val M3DarkTertiaryContainer = Color(0xFF2B4636)
+val M3DarkOnTertiaryContainer = Color(0xFFCBEBD6)
 val M3DarkError = Color(0xFFFFB4AB)
 val M3DarkOnError = Color(0xFF690005)
 val M3DarkErrorContainer = Color(0xFF93000A)
 val M3DarkOnErrorContainer = Color(0xFFFFDAD6)
 
-// Material Design 3 Light Surface Hierarchy
-val M3LightBackground = Color(0xFFF8F9FC)
-val M3LightSurface = Color(0xFFF8F9FC)
-val M3LightSurfaceDim = Color(0xFFE1E5EC)
+// Material Design 3 Light Surface Hierarchy (Warm Linen & Espresso Earthy System)
+val M3LightBackground = Color(0xFFFBF8F5)
+val M3LightSurface = Color(0xFFFBF8F5)
+val M3LightSurfaceDim = Color(0xFFE6DDD3)
 val M3LightSurfaceBright = Color(0xFFFFFFFF)
 val M3LightSurfaceContainerLowest = Color(0xFFFFFFFF)
-val M3LightSurfaceContainerLow = Color(0xFFF2F4F8)
-val M3LightSurfaceContainer = Color(0xFFECEFF4)
-val M3LightSurfaceContainerHigh = Color(0xFFE6E9EF)
-val M3LightSurfaceContainerHighest = Color(0xFFDFE3EA)
-val M3LightOnSurface = Color(0xFF191C20)
-val M3LightOnSurfaceVariant = Color(0xFF43474E)
-val M3LightMuted = Color(0xFF5A5F69)
-val M3LightOutline = Color(0xFF73777F)
-val M3LightOutlineVariant = Color(0xFFD3D7DF)
+val M3LightSurfaceContainerLow = Color(0xFFF6F0EA)
+val M3LightSurfaceContainer = Color(0xFFEFE6DD)
+val M3LightSurfaceContainerHigh = Color(0xFFE7DCD1)
+val M3LightSurfaceContainerHighest = Color(0xFFDFD2C5)
+val M3LightOnSurface = Color(0xFF211813)
+val M3LightOnSurfaceVariant = Color(0xFF57483F)
+val M3LightMuted = Color(0xFF615147)
+val M3LightOutline = Color(0xFF7A6A5F)
+val M3LightOutlineVariant = Color(0xFFD9CBBB)
 
-val M3LightPrimary = Color(0xFF006491)
+val M3LightPrimary = Color(0xFF6B422B)
 val M3LightOnPrimary = Color(0xFFFFFFFF)
-val M3LightPrimaryContainer = Color(0xFFC9E6FF)
-val M3LightOnPrimaryContainer = Color(0xFF001E2E)
-val M3LightSecondary = Color(0xFF4F6070)
+val M3LightPrimaryContainer = Color(0xFFF2DFD1)
+val M3LightOnPrimaryContainer = Color(0xFF2E170B)
+val M3LightSecondary = Color(0xFF70584B)
 val M3LightOnSecondary = Color(0xFFFFFFFF)
-val M3LightSecondaryContainer = Color(0xFFD2E4F5)
-val M3LightOnSecondaryContainer = Color(0xFF0C1D2B)
-val M3LightTertiary = Color(0xFF64587B)
+val M3LightSecondaryContainer = Color(0xFFF0E1D5)
+val M3LightOnSecondaryContainer = Color(0xFF2C1B12)
+val M3LightTertiary = Color(0xFF466552)
 val M3LightOnTertiary = Color(0xFFFFFFFF)
-val M3LightTertiaryContainer = Color(0xFFEBDDFF)
-val M3LightOnTertiaryContainer = Color(0xFF201634)
+val M3LightTertiaryContainer = Color(0xFFD5E9DA)
+val M3LightOnTertiaryContainer = Color(0xFF142A1C)
 val M3LightError = Color(0xFFBA1A1A)
 val M3LightOnError = Color(0xFFFFFFFF)
 val M3LightErrorContainer = Color(0xFFFFDAD6)
 val M3LightOnErrorContainer = Color(0xFF410002)
+
+// Floating Espresso-Brown Navigation Bar tokens
+val EspressoNavContainerLight = Color(0xFF4A3226)
+val EspressoNavBorderLight = Color(0xFF664738)
+val EspressoNavPillLight = Color(0xFFF3E2D4)
+val EspressoNavActiveContentLight = Color(0xFF331D12)
+val EspressoNavInactiveContentLight = Color(0xFFE7D6C8)
+
+val EspressoNavContainerDark = Color(0xFF2D1E16)
+val EspressoNavBorderDark = Color(0xFF553B2D)
+val EspressoNavPillDark = Color(0xFF614232)
+val EspressoNavActiveContentDark = Color(0xFFFFF5EC)
+val EspressoNavInactiveContentDark = Color(0xFFD1BDB0)
 
 // Canonical legacy aliases mapped to solid opaque M3 tokens
 val CanonicalCanvasDark = M3DarkBackground
@@ -136,7 +149,7 @@ val InkWashIvoryCard = M3LightSurfaceContainerLowest
 val InkWashIvoryElevated = M3LightSurfaceContainer
 val InkWashRustMuted = M3DarkOnSurfaceVariant
 
-val OklchIndigoSoft = Color(0x1F006491)
+val OklchIndigoSoft = Color(0x1F6B422B)
 
 val GrapeCanvasDark = M3DarkBackground
 val GrapeSurfaceSoft = M3DarkSurfaceContainerLow
@@ -195,16 +208,16 @@ val MobbinWarning = Color(0xFFD97706)
 val MobbinDanger = Color(0xFFDC2626)
 
 // Brand accents
-val BlueHorizon = Color(0xFF006491)
+val BlueHorizon = M3LightPrimary
 val DesertCream = M3LightBackground
-val CocaNoir = M3LightOnSurface
+val CocaNoir = EspressoNavContainerLight
 val LightTextCocoa = M3LightOnSurface
 val LightTextMuted = M3LightOnSurfaceVariant
 
-val CocaNoirNavGlassDark = M3DarkSurfaceContainer
-val CocaNoirNavGlassLight = M3LightSurfaceContainer
-val CocaNoirShadowDark = Color(0x66000000)
-val CocaNoirShadowLight = Color(0x1F000000)
+val CocaNoirNavGlassDark = EspressoNavContainerDark
+val CocaNoirNavGlassLight = EspressoNavContainerLight
+val CocaNoirShadowDark = Color(0x70000000)
+val CocaNoirShadowLight = Color(0x28331D12)
 
 data class TriColorPalette(
   val id: String,
@@ -219,10 +232,10 @@ data class TriColorPalette(
 
 val CanonicalTriColorPalette = TriColorPalette(
   id = "TDLXHT_CANONICAL",
-  name = "Material 3 Horizon",
+  name = "Material 3 Espresso",
   solid = BlueHorizon,
-  gradientStart = BlueHorizon,
-  gradientEnd = Color(0xFF7FCFFF)
+  gradientStart = M3LightPrimary,
+  gradientEnd = M3DarkPrimary
 )
 
 data class AppColors(
@@ -286,7 +299,7 @@ val LightColors = AppColors(
   oklchPurple = M3LightTertiary,
   surfaceCard = M3LightSurfaceContainerLow,
   surfaceElevated = M3LightSurfaceContainerHigh,
-  cocaNoirNavGlass = M3LightSurfaceContainer,
+  cocaNoirNavGlass = EspressoNavContainerLight,
   cocaNoirShadow = CocaNoirShadowLight,
   blueHorizonAccent = M3LightPrimary,
   focusRing = M3LightPrimary,
@@ -320,7 +333,7 @@ val DarkColors = AppColors(
   oklchPurple = M3DarkTertiary,
   surfaceCard = M3DarkSurfaceContainerLow,
   surfaceElevated = M3DarkSurfaceContainerHigh,
-  cocaNoirNavGlass = M3DarkSurfaceContainer,
+  cocaNoirNavGlass = EspressoNavContainerDark,
   cocaNoirShadow = CocaNoirShadowDark,
   blueHorizonAccent = M3DarkPrimary,
   focusRing = M3DarkPrimary,

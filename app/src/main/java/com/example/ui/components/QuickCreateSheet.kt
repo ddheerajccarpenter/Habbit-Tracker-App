@@ -2,16 +2,15 @@ package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
@@ -39,6 +38,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.CalendarToday
@@ -47,7 +47,6 @@ import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Handyman
-import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.HorizontalDivider
@@ -69,6 +68,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
@@ -83,16 +83,21 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.example.data.model.Task
+import com.example.ui.motion.AppleMotionSpecs
+import com.example.ui.motion.projectMomentum
+import com.example.ui.motion.rubberBand
 import com.example.ui.navigation.PredictiveBackGestureState
 import com.example.ui.navigation.PredictiveBackTarget
 import com.example.util.NaturalLanguageTaskParser
 import com.example.util.VibrationHelper
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
 import kotlin.math.abs
 
 /**
- * Solid opaque Material Design 3 bottom modal sheet for Quick Create.
+ * Material Design 3 Quick Create floating card keeping FAB-anchored bloom,
+ * staggered rows, and 1:1 vertical drag-to-dismiss momentum (without liquid glass optics).
  */
 @Composable
 fun QuickCreateMenu(
@@ -112,7 +117,7 @@ fun QuickCreateMenu(
   val reduceMotion = remember { isReducedMotionEnabled(context) }
   val scope = rememberCoroutineScope()
 
-  val sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+  val sheetShape = RoundedCornerShape(28.dp)
   val isPredictingBack = gestureState?.isPredictingBack == true && gestureState.targetKind == PredictiveBackTarget.OVERLAY
   val gestureProgress = gestureState?.animProgress?.value ?: 0f
 
@@ -127,12 +132,12 @@ fun QuickCreateMenu(
   val combinedProgress = maxOf(gestureProgress, dragFraction)
 
   val animatedScrimAlpha by animateFloatAsState(
-    targetValue = if (visible) 0.52f else 0f,
+    targetValue = if (visible) 0.42f else 0f,
     animationSpec = if (reduceMotion) snap() else tween(180),
     label = "m3ScrimAlpha"
   )
   val scrimAlpha = if (isPredictingBack || isDraggingSheet || dragOffsetY.value > 1f) {
-    (0.52f * (1f - combinedProgress)).coerceIn(0f, 0.52f)
+    (0.42f * (1f - combinedProgress)).coerceIn(0f, 0.42f)
   } else {
     animatedScrimAlpha
   }
@@ -144,39 +149,46 @@ fun QuickCreateMenu(
     Box(
       modifier = modifier
         .fillMaxSize()
+        .imePadding()
         .zIndex(100f),
       contentAlignment = Alignment.BottomCenter
     ) {
-      // Solid dim scrim
+      // Soft dimmed backdrop over blurred screen
       Box(
         modifier = Modifier
           .fillMaxSize()
           .background(Color.Black.copy(alpha = scrimAlpha))
-          .clickable(
-            interactionSource = remember { MutableInteractionSource() },
-            indication = null,
-            onClick = onDismissRequest
-          )
+          .clickableWithoutIndication(onDismissRequest)
       )
 
-      val translationYPx = with(density) { (180.dp * gestureProgress).toPx() } + dragOffsetY.value.coerceAtLeast(0f)
+      val translationYPx = with(density) { (180.dp * gestureProgress).toPx() } + dragOffsetY.value
+      val activeScale = (1f - combinedProgress * 0.10f).coerceIn(0.90f, 1f)
+      val activeAlpha = (1f - combinedProgress * 1.15f).coerceIn(0f, 1f)
 
       AnimatedVisibility(
         visible = visible,
-        enter = slideInVertically(
-          initialOffsetY = { it },
-          animationSpec = if (reduceMotion) snap() else tween(260, easing = FastOutSlowInEasing)
-        ) + fadeIn(if (reduceMotion) snap() else tween(160)),
-        exit = slideOutVertically(
-          targetOffsetY = { it },
-          animationSpec = if (reduceMotion) snap() else tween(200, easing = FastOutSlowInEasing)
-        ) + fadeOut(if (reduceMotion) snap() else tween(140))
+        enter = scaleIn(
+          initialScale = 0.76f,
+          transformOrigin = TransformOrigin(0.88f, 0.92f),
+          animationSpec = if (reduceMotion) snap() else AppleMotionSpecs.MenuReveal
+        ) + fadeIn(if (reduceMotion) snap() else tween(150)),
+        exit = scaleOut(
+          targetScale = 0.80f,
+          transformOrigin = TransformOrigin(0.88f, 0.92f),
+          animationSpec = if (reduceMotion) snap() else AppleMotionSpecs.MenuReveal
+        ) + fadeOut(if (reduceMotion) snap() else tween(120))
       ) {
         Surface(
           modifier = Modifier
             .fillMaxWidth()
-            .imePadding()
-            .graphicsLayer { translationY = translationYPx }
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .graphicsLayer {
+              translationY = translationYPx
+              scaleX = activeScale
+              scaleY = activeScale
+              alpha = activeAlpha
+            }
             .pointerInput(dismissThresholdPx) {
               val tracker = VelocityTracker()
               val touchSlop = viewConfiguration.touchSlop
@@ -198,13 +210,18 @@ fun QuickCreateMenu(
                       tracker.addPointerInputChange(change)
                       val dy = change.position.y - startY
                       val dx = change.position.x - startX
-                      if (!movedVertically && dy > touchSlop && abs(dy) > abs(dx)) {
+                      if (!movedVertically && abs(dy) > touchSlop && abs(dy) > abs(dx)) {
                         movedVertically = true
                         isDraggingSheet = true
                       }
                       if (movedVertically) {
                         change.consume()
-                        scope.launch { dragOffsetY.snapTo(dy.coerceAtLeast(0f)) }
+                        val targetY = if (dy < 0f) {
+                          rubberBand(dy, dimension = 160f, constant = 0.55f)
+                        } else {
+                          dy
+                        }
+                        scope.launch { dragOffsetY.snapTo(targetY) }
                       }
                     }
                   }
@@ -213,11 +230,18 @@ fun QuickCreateMenu(
                   isDraggingSheet = false
                   if (wasDragging) {
                     val velY = tracker.calculateVelocity().y
-                    if (dragOffsetY.value > dismissThresholdPx || velY > 1400f) {
+                    val projectedY = projectMomentum(dragOffsetY.value, velY, decelerationRate = 0.993f)
+                    if (projectedY > dismissThresholdPx) {
                       VibrationHelper.tick(context)
                       onDismissRequest()
                     } else {
-                      scope.launch { dragOffsetY.animateTo(0f, tween(200)) }
+                      scope.launch {
+                        dragOffsetY.animateTo(
+                          0f,
+                          if (reduceMotion) snap() else AppleMotionSpecs.SheetThrow,
+                          initialVelocity = velY
+                        )
+                      }
                     }
                   }
                 }
@@ -227,53 +251,53 @@ fun QuickCreateMenu(
           color = scheme.surfaceContainerLow,
           contentColor = scheme.onSurface,
           tonalElevation = 0.dp,
-          shadowElevation = 12.dp
+          shadowElevation = 14.dp,
+          border = BorderStroke(1.dp, scheme.outlineVariant)
         ) {
           Column(
             modifier = Modifier
               .fillMaxWidth()
-              .windowInsetsPadding(WindowInsets.navigationBars)
-              .padding(top = 12.dp, bottom = 16.dp),
+              .padding(top = 12.dp, bottom = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
           ) {
-            // Standard M3 32x4dp sheet drag handle
             Box(
               modifier = Modifier
-                .size(width = 32.dp, height = 4.dp)
+                .size(width = 36.dp, height = 4.dp)
                 .clip(CircleShape)
-                .background(scheme.onSurfaceVariant.copy(alpha = 0.4f))
+                .background(scheme.onSurfaceVariant.copy(alpha = 0.35f))
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             Text(
               text = "Quick create",
               style = MaterialTheme.typography.titleLarge.copy(
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 color = scheme.onSurface
               ),
               modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 22.dp)
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            // Quick natural-language capture input
+            // Smart Natural-Language Capture Input
             Surface(
               modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-              shape = RoundedCornerShape(16.dp),
+                .padding(horizontal = 18.dp),
+              shape = RoundedCornerShape(18.dp),
               color = scheme.surfaceContainerHighest,
-              contentColor = scheme.onSurface
+              contentColor = scheme.onSurface,
+              border = BorderStroke(1.dp, scheme.outlineVariant)
             ) {
               Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier
                   .fillMaxWidth()
-                  .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)
+                  .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)
               ) {
                 Icon(
                   imageVector = Icons.Rounded.AutoAwesome,
@@ -342,7 +366,7 @@ fun QuickCreateMenu(
                 modifier = Modifier
                   .fillMaxWidth()
                   .horizontalScroll(rememberScrollState())
-                  .padding(horizontal = 20.dp),
+                  .padding(horizontal = 18.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
               ) {
                 if (parsedTask.hasExplicitDate) {
@@ -378,19 +402,20 @@ fun QuickCreateMenu(
               }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             HorizontalDivider(
               color = scheme.outlineVariant,
-              modifier = Modifier.padding(horizontal = 20.dp)
+              modifier = Modifier.padding(horizontal = 18.dp)
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             QuickCreateRow(
               icon = Icons.Outlined.Checklist,
               title = "New task",
               subtitle = "Actionable to-do with due dates and subtasks",
+              index = 0,
               onClick = {
                 VibrationHelper.tick(context)
                 onNewTask()
@@ -400,6 +425,7 @@ fun QuickCreateMenu(
               icon = Icons.Outlined.CalendarToday,
               title = "New habit",
               subtitle = "Track daily routines and build streaks",
+              index = 1,
               onClick = {
                 VibrationHelper.tick(context)
                 onNewHabit()
@@ -409,6 +435,7 @@ fun QuickCreateMenu(
               icon = Icons.Outlined.CheckCircle,
               title = "Short-term task",
               subtitle = "Stored locally and auto-clears when done",
+              index = 2,
               onClick = {
                 VibrationHelper.tick(context)
                 onShortTermTask()
@@ -419,6 +446,7 @@ fun QuickCreateMenu(
                 icon = Icons.Outlined.Handyman,
                 title = "Productivity calculators",
                 subtitle = "15 offline utilities and finance helpers",
+                index = 3,
                 onClick = {
                   VibrationHelper.tick(context)
                   onOpenTools()
@@ -433,23 +461,53 @@ fun QuickCreateMenu(
 }
 
 @Composable
+private fun Modifier.clickableWithoutIndication(onClick: () -> Unit): Modifier {
+  val interactionSource = remember { MutableInteractionSource() }
+  return androidx.compose.foundation.clickable(
+    interactionSource = interactionSource,
+    indication = null,
+    onClick = onClick
+  )
+}
+
+@Composable
 private fun QuickCreateRow(
   icon: ImageVector,
   title: String,
   subtitle: String,
+  index: Int = 0,
   onClick: () -> Unit
 ) {
+  val context = LocalContext.current
+  val density = LocalDensity.current
   val scheme = MaterialTheme.colorScheme
+  val reduceMotion = remember { isReducedMotionEnabled(context) }
+  val riseProgress = remember { Animatable(if (reduceMotion) 1f else 0f) }
+
+  LaunchedEffect(index, reduceMotion) {
+    if (!reduceMotion) {
+      delay(index * 36L)
+      riseProgress.animateTo(1f, AppleMotionSpecs.MenuReveal)
+    }
+  }
+
+  val riseOffsetPx = with(density) { ((1f - riseProgress.value) * 14.dp.toPx()) }
+
   Row(
     modifier = Modifier
       .fillMaxWidth()
-      .clickable(onClick = onClick)
-      .padding(horizontal = 20.dp, vertical = 14.dp),
+      .padding(horizontal = 12.dp, vertical = 2.dp)
+      .graphicsLayer {
+        alpha = riseProgress.value.coerceIn(0f, 1f)
+        translationY = riseOffsetPx
+      }
+      .bounceClick(level = InteractionLevel.SMALL, shape = RoundedCornerShape(16.dp)) { onClick() }
+      .padding(horizontal = 10.dp, vertical = 12.dp),
     verticalAlignment = Alignment.CenterVertically
   ) {
     Surface(
       modifier = Modifier.size(44.dp),
-      shape = RoundedCornerShape(12.dp),
+      shape = RoundedCornerShape(14.dp),
       color = scheme.primaryContainer,
       contentColor = scheme.onPrimaryContainer
     ) {
@@ -462,13 +520,13 @@ private fun QuickCreateRow(
       }
     }
 
-    Spacer(modifier = Modifier.width(16.dp))
+    Spacer(modifier = Modifier.width(14.dp))
 
     Column(modifier = Modifier.weight(1f)) {
       Text(
         text = title,
         style = MaterialTheme.typography.titleMedium.copy(
-          fontWeight = FontWeight.Medium,
+          fontWeight = FontWeight.SemiBold,
           color = scheme.onSurface
         )
       )
@@ -498,7 +556,7 @@ private fun QuickTokenPill(
   val scheme = MaterialTheme.colorScheme
   Surface(
     modifier = modifier,
-    shape = RoundedCornerShape(8.dp),
+    shape = RoundedCornerShape(10.dp),
     color = scheme.secondaryContainer,
     contentColor = scheme.onSecondaryContainer
   ) {

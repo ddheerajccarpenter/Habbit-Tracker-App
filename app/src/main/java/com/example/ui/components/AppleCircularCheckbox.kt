@@ -2,12 +2,16 @@ package com.example.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
@@ -29,16 +33,21 @@ import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.ui.motion.AppleMotionSpecs
 import com.example.util.VibrationHelper
+import kotlinx.coroutines.launch
 
 /**
- * Material 3 circular completion checkbox with a 48dp accessible touch target.
+ * Material 3 circular completion checkbox with soft-pillow press shrink and spring pop.
  */
 @Composable
 fun AppleCircularCheckbox(
@@ -54,34 +63,54 @@ fun AppleCircularCheckbox(
   val context = LocalContext.current
   val reduceMotion = remember { isReducedMotionEnabled(context) }
   val interactionSource = remember { MutableInteractionSource() }
+  val isPressed by interactionSource.collectIsPressedAsState()
+  var instantPressed by remember { mutableStateOf(false) }
+  val touchSlop = LocalViewConfiguration.current.touchSlop
 
   val drawProgress = remember { Animatable(if (checked) 1f else 0f) }
+  val popScale = remember { Animatable(1f) }
   var hasInitialized by remember { mutableStateOf(false) }
 
   LaunchedEffect(checked, reduceMotion) {
     if (!hasInitialized) {
       hasInitialized = true
       drawProgress.snapTo(if (checked) 1f else 0f)
+      popScale.snapTo(1f)
       return@LaunchedEffect
     }
     if (reduceMotion) {
       drawProgress.snapTo(if (checked) 1f else 0f)
+      popScale.snapTo(1f)
       return@LaunchedEffect
     }
-    drawProgress.animateTo(
-      targetValue = if (checked) 1f else 0f,
-      animationSpec = tween(durationMillis = if (checked) 180 else 120)
-    )
+    if (checked) {
+      launch {
+        popScale.snapTo(0.84f)
+        popScale.animateTo(1f, AppleMotionSpecs.CheckboxPop)
+      }
+      launch {
+        drawProgress.animateTo(1f, AppleMotionSpecs.CheckboxDraw)
+      }
+    } else {
+      launch { popScale.animateTo(1f, AppleMotionSpecs.Press) }
+      launch { drawProgress.animateTo(0f, tween(120)) }
+    }
   }
+
+  val pressScale by animateFloatAsState(
+    targetValue = if ((instantPressed || isPressed) && !reduceMotion) 0.88f else 1f,
+    animationSpec = if (reduceMotion) snap() else AppleMotionSpecs.Press,
+    label = "checkboxPillowScale"
+  )
 
   val bgColor by animateColorAsState(
     targetValue = if (checked) accentColor else Color.Transparent,
-    animationSpec = if (reduceMotion) snap() else tween(durationMillis = 150),
+    animationSpec = if (reduceMotion) snap() else AppleMotionSpecs.CheckboxFill,
     label = "checkBg"
   )
   val borderColor by animateColorAsState(
     targetValue = if (checked) accentColor else scheme.outline,
-    animationSpec = if (reduceMotion) snap() else tween(durationMillis = 150),
+    animationSpec = if (reduceMotion) snap() else AppleMotionSpecs.CheckboxFill,
     label = "checkBorder"
   )
   val checkTint = if (accentColor == scheme.primary) scheme.onPrimary else Color.White
@@ -93,6 +122,22 @@ fun AppleCircularCheckbox(
   Box(
     modifier = modifier
       .size(48.dp)
+      .pointerInput(touchSlop) {
+        awaitEachGesture {
+          val down = awaitFirstDown(requireUnconsumed = false)
+          instantPressed = true
+          val startPos = down.position
+          try {
+            while (true) {
+              val event = awaitPointerEvent()
+              val change = event.changes.firstOrNull { it.id == down.id } ?: break
+              if (!change.pressed || (change.position - startPos).getDistance() > touchSlop) break
+            }
+          } finally {
+            instantPressed = false
+          }
+        }
+      }
       .glassFocusRing(interactionSource, CircleShape)
       .semantics { this.contentDescription = contentDescription }
       .toggleable(
@@ -109,9 +154,14 @@ fun AppleCircularCheckbox(
       ),
     contentAlignment = Alignment.Center
   ) {
+    val combinedScale = pressScale * popScale.value
     Box(
       modifier = Modifier
         .size(size)
+        .graphicsLayer {
+          scaleX = combinedScale
+          scaleY = combinedScale
+        }
         .clip(CircleShape)
         .background(bgColor, CircleShape)
         .border(width = 2.dp, color = borderColor, shape = CircleShape),

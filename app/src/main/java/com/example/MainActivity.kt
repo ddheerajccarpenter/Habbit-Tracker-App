@@ -24,11 +24,14 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -505,6 +508,16 @@ fun MainApp(
     }
   }
 
+  val activeCurrentUpdate by com.example.util.ApkDownloadManager.currentUpdate.collectAsStateWithLifecycle()
+  val downloadState by com.example.util.ApkDownloadManager.downloadState.collectAsStateWithLifecycle()
+  val effectiveUpdate = availableUpdate ?: activeCurrentUpdate
+  val hasOverlayBlur = navController.activeOverlay != null || showInitialPermissionPrompt || effectiveUpdate != null
+  val overlayBlurDp by animateDpAsState(
+    targetValue = if (hasOverlayBlur && !reduceMotion && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 12.dp else 0.dp,
+    animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+    label = "modalOverlayBlur"
+  )
+
   Box(
     modifier = Modifier
       .fillMaxSize()
@@ -512,7 +525,15 @@ fun MainApp(
   ) {
     PredictiveNavigationHost(
       navController = navController,
-      modifier = Modifier.fillMaxSize()
+      modifier = Modifier
+        .fillMaxSize()
+        .then(
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && overlayBlurDp > 0.5.dp) {
+            Modifier.blur(radius = overlayBlurDp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
+          } else {
+            Modifier
+          }
+        )
     ) { destination ->
       when (destination) {
         is AppNavDestination.Main -> {
@@ -543,38 +564,21 @@ fun MainApp(
 
           val currentDestination = destinations.getOrElse(navController.selectedTab) { AppDestination.TODAY }
           val showFab = currentDestination == AppDestination.TODAY || currentDestination == AppDestination.CALENDAR
+          val pageOffsetProvider = remember(pagerState) {
+            { pagerState.currentPage + pagerState.currentPageOffsetFraction }
+          }
 
-          Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            containerColor = MaterialTheme.colorScheme.background,
-            contentWindowInsets = WindowInsets.statusBars,
-            bottomBar = {
-              AppNavigationBar(
-                destinations = destinations,
-                selectedTab = navController.selectedTab,
-                onDestinationSelected = { dest ->
-                  val targetIndex = destinations.indexOf(dest)
-                  if (targetIndex >= 0) {
-                    navController.switchTab(targetIndex)
-                  }
-                }
-              )
-            },
-            floatingActionButton = {
-              if (showFab) {
-                AppFloatingAddButton(
-                  onClick = { navController.navigate(AppNavDestination.QuickCreate) },
-                  isOpen = navController.activeOverlay is AppNavOverlay.QuickCreate
-                )
-              }
-            }
-          ) { innerPadding ->
+          Box(
+            modifier = Modifier
+              .fillMaxSize()
+              .background(MaterialTheme.colorScheme.background)
+          ) {
             HorizontalPager(
               state = pagerState,
               userScrollEnabled = true,
               modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .windowInsetsPadding(WindowInsets.statusBars)
             ) { tabIndex ->
               when (destinations[tabIndex]) {
                 AppDestination.TODAY -> {
@@ -636,6 +640,48 @@ fun MainApp(
                 }
               }
             }
+
+            AnimatedVisibility(
+              visible = showFab,
+              enter = fadeIn(tween(160)) + scaleIn(initialScale = 0.8f, animationSpec = com.example.ui.motion.AppleMotionSpecs.Press),
+              exit = fadeOut(tween(120)) + scaleOut(targetScale = 0.8f),
+              modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(end = 16.dp, bottom = 86.dp)
+            ) {
+              AppFloatingAddButton(
+                onClick = { navController.navigate(AppNavDestination.QuickCreate) },
+                isOpen = navController.activeOverlay is AppNavOverlay.QuickCreate
+              )
+            }
+
+            AppNavigationBar(
+              destinations = destinations,
+              selectedTab = navController.selectedTab,
+              onDestinationSelected = { dest ->
+                val targetIndex = destinations.indexOf(dest)
+                if (targetIndex >= 0) {
+                  navController.switchTab(targetIndex)
+                }
+              },
+              externalPageOffsetProvider = pageOffsetProvider,
+              onDragOffset = { draggedFraction ->
+                val previewTab = draggedFraction.roundToInt().coerceIn(0, destinations.lastIndex)
+                if (pagerState.currentPage != previewTab) {
+                  coroutineScope.launch {
+                    try { pagerState.scrollToPage(previewTab) } catch (_: Throwable) {}
+                  }
+                }
+              },
+              onDragReleased = { targetIndex ->
+                navController.switchTab(targetIndex.coerceIn(0, destinations.lastIndex))
+              },
+              modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+            )
           }
         }
 
@@ -953,11 +999,6 @@ fun MainApp(
     }
   }
   }
-
-  // In-App New Version Release Update Notification Dialog with Real-Time Download Progress
-  val activeCurrentUpdate by com.example.util.ApkDownloadManager.currentUpdate.collectAsStateWithLifecycle()
-  val downloadState by com.example.util.ApkDownloadManager.downloadState.collectAsStateWithLifecycle()
-  val effectiveUpdate = availableUpdate ?: activeCurrentUpdate
 
   val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
   var resumeCounter by remember { mutableIntStateOf(0) }

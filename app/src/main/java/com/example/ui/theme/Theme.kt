@@ -17,19 +17,19 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 
-// Material Design 3 Shape Scale
-val OuterCornerRadius = 16.dp
-val InnerCornerRadius = 12.dp
-val OuterCornerShape = RoundedCornerShape(16.dp)
-val InnerCornerShape = RoundedCornerShape(12.dp)
-val FloatingDockShape = RoundedCornerShape(0.dp)
-val PlusButtonShape = RoundedCornerShape(16.dp)
+// Material Design 3 Shape Scale (Soft Rounded Aesthetic)
+val OuterCornerRadius = 20.dp
+val InnerCornerRadius = 14.dp
+val OuterCornerShape = RoundedCornerShape(20.dp)
+val InnerCornerShape = RoundedCornerShape(14.dp)
+val FloatingDockShape = RoundedCornerShape(percent = 50)
+val PlusButtonShape = RoundedCornerShape(percent = 50)
 
 val AppShapes = Shapes(
-  extraSmall = RoundedCornerShape(4.dp),
-  small = RoundedCornerShape(8.dp),
-  medium = RoundedCornerShape(12.dp),
-  large = RoundedCornerShape(16.dp),
+  extraSmall = RoundedCornerShape(6.dp),
+  small = RoundedCornerShape(10.dp),
+  medium = RoundedCornerShape(14.dp),
+  large = RoundedCornerShape(20.dp),
   extraLarge = RoundedCornerShape(28.dp)
 )
 
