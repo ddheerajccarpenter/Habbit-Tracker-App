@@ -1,90 +1,74 @@
 import { Button } from '@ui-sdk/react/button'
 import { Children, cloneElement, type ComponentProps, type ReactElement, type ReactNode } from 'react'
 
-import type { GlassTempo } from './engine'
-import { GlassLayer, GlassSwap, type GlassMaterial } from './glass-layer'
-import { DEFAULT_SURFACE, useGlassSurface, type GlassSurface } from './glass-surface'
-
 export type GlassButtonSize = 'sm' | 'md' | 'lg' | 'xl'
+export type GlassButtonMaterial = 'clear' | 'tinted'
 
 export type GlassButtonProps = {
   children?: ReactNode
-  /** Glass look. Default `clear`. */
-  material?: GlassMaterial
-  /** Which glass: the kit's own `liquid`, the milky `frosted`, or `hybrid`, frosted with a brighter rim whose light follows the pointer (see glass-surface.tsx). Default: the nearest GlassSurfaceProvider's, else `hybrid` (`liquid` where you tint or tune the glass yourself). */
-  surface?: GlassSurface
+  material?: GlassButtonMaterial
   size?: GlassButtonSize
-  /** An icon element (e.g. a Hugeicons icon). */
   icon?: ReactNode
   iconPosition?: 'start' | 'end'
-  /** Clear glass: how much tint covers the backdrop (0–1). */
-  tint?: number
-  /** Hold and drag: the button follows the pointer a little way, stretches along the pull and swings back when let go. Default `true`. */
-  pull?: boolean
-  /** Render the glass on the single child element (e.g. a router `<Link>`) instead of a `<button>`. */
   asChild?: boolean
-  /** `quick`: a label or an icon that changes comes in over 250 ms instead of about 400 (Emil Kowalski's timings). Default: the page's tempo (`setGlassTempo`), else `default`. */
-  tempo?: GlassTempo
+  static?: boolean
   className?: string
 } & Omit<ComponentProps<typeof Button>, 'children' | 'className' | 'render'>
 
 const sizes: Record<GlassButtonSize, string> = {
-  sm: 'h-8 gap-1.5 px-4 text-[13px] [&_svg]:size-3.5',
-  md: 'h-10 gap-2 px-5 text-sm [&_svg]:size-4',
-  lg: 'h-12 gap-2 px-6 text-[15px] [&_svg]:size-[18px]',
-  xl: 'h-16 gap-2.5 px-8 text-lg [&_svg]:size-5',
-}
-
-// The look before the glass draws (first paint, and the permanent look without WebGL2).
-const fallback: Record<GlassMaterial, string> = {
-  // Text follows the glass's own tone once it draws, so it reads on any backdrop.
-  clear:
-    'border border-black/10 bg-white/60 text-neutral-900 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',
-  tinted: '',
+  sm: 'h-8 gap-1.5 px-3.5 text-[13px] [&_svg]:size-3.5',
+  md: 'h-10 gap-2 px-4 text-sm [&_svg]:size-4',
+  lg: 'h-12 gap-2 px-5 text-[15px] [&_svg]:size-[18px]',
+  xl: 'h-14 gap-2.5 px-7 text-base [&_svg]:size-5',
 }
 
 export function GlassButton({
   children,
   material = 'clear',
-  surface,
   size = 'md',
   icon,
   iconPosition = 'end',
-  tint,
-  pull = true,
   asChild = false,
-  tempo,
+  static: isStatic = false,
   className = '',
   type = 'button',
   ...rest
 }: GlassButtonProps) {
-  // A pill unless you bring your own corners: any `rounded-*` class replaces `rounded-full`
-  // (the stylesheet's order, not the class order, would otherwise decide which one wins).
-  const own = asChild ? `${(Children.only(children) as ReactElement<{ className?: string }>).props.className ?? ''} ${className}` : className
+  const own = asChild
+    ? `${(Children.only(children) as ReactElement<{ className?: string }>).props.className ?? ''} ${className}`
+    : className
   const corners = /(^|\s)!?rounded-/.test(own) ? '' : 'rounded-full'
-  const classes = `inline-flex shrink-0 cursor-pointer items-center justify-center ${corners} font-semibold whitespace-nowrap select-none outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-40 [&_svg]:shrink-0 ${sizes[size]} ${fallback[material]}`
-  // (A tint of yours, how much or its colour, is that of `liquid`.)
-  const glass = useGlassSurface(surface, tint === undefined && !own.includes('--glass-tint') ? DEFAULT_SURFACE : 'liquid')
-  // The glass layer must be the host's first child.
+  const hasBg = /(^|\s)!?bg-/.test(own)
+  const hasText = /(^|\s)!?text-(?:\[|white|black|neutral|red|emerald|amber|stone|zinc|slate)/.test(own)
+  const hasBorder = /(^|\s)!?border($|-)/.test(own)
+
+  const tone =
+    material === 'tinted'
+      ? `${hasBg ? '' : 'bg-[var(--accent)] hover:brightness-95 dark:hover:brightness-110'} ${hasText ? '' : 'text-[var(--accent-contrast)]'} ${hasBorder ? '' : 'border border-transparent'}`
+      : `${hasBg ? '' : 'bg-[var(--surface-low)] hover:bg-[var(--surface-container)]'} ${hasText ? '' : 'text-[var(--ink)]'} ${hasBorder ? '' : 'border border-[var(--hairline)]'}`
+
+  const press = isStatic ? '' : 'active:not-disabled:scale-[0.96] motion-reduce:active:scale-100'
+  const classes = `inline-flex shrink-0 cursor-pointer items-center justify-center ${corners} font-medium whitespace-nowrap outline-none transition-[transform,background-color,border-color,color,opacity,filter] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:opacity-45 motion-reduce:transition-none [&_svg]:shrink-0 ${press} ${sizes[size]} ${tone}`
+
   const content = (label: ReactNode) => (
     <>
-      <GlassLayer material={material} surface={glass} tint={tint} pull={pull} />
-      {/* A label or an icon that changes comes in out of a blur, as in every glass button (GlassSwap). */}
-      {icon && iconPosition === 'start' && <GlassSwap>{icon}</GlassSwap>}
-      <GlassSwap>{label}</GlassSwap>
-      {icon && iconPosition === 'end' && <GlassSwap>{icon}</GlassSwap>}
+      {icon && iconPosition === 'start' && icon}
+      {label}
+      {icon && iconPosition === 'end' && icon}
     </>
   )
+
   if (asChild) {
     const child = Children.only(children) as ReactElement<{ className?: string; children?: ReactNode }>
     return cloneElement(
       child,
-      { ...rest, 'data-glass-host': '', 'data-glass-tempo': tempo, className: `${classes} ${child.props.className ?? ''} ${className}` } as Record<string, unknown>,
+      { ...rest, className: `${classes} ${child.props.className ?? ''} ${className}` } as Record<string, unknown>,
       content(child.props.children),
     )
   }
+
   return (
-    <Button data-glass-host="" data-glass-tempo={tempo} type={type} className={`${classes} ${className}`} {...rest}>
+    <Button type={type} className={`${classes} ${className}`} {...rest}>
       {content(children)}
     </Button>
   )

@@ -96,7 +96,7 @@ export function AuthPage() {
         password: loginPassword,
       });
       if (error) throw error;
-      setAlert({ text: 'Login successful! Launching TDlxHT app...', isError: false });
+      setAlert({ text: 'Signed in. Opening TDlxHT app…', isError: false });
       toast('Signed in', { description: data.user?.email || loginEmail.trim() });
       window.setTimeout(() => {
         if (data.user) setUser(data.user);
@@ -154,7 +154,7 @@ export function AuthPage() {
           password: regPassword,
         });
         if (!signInErr && signInData.user) {
-          setAlert({ text: 'Account created and signed in! Welcome to TDlxHT.', isError: false });
+          setAlert({ text: 'Account created and signed in.', isError: false });
           toast('Account created');
           window.setTimeout(() => {
             setUser(signInData.user);
@@ -162,7 +162,7 @@ export function AuthPage() {
           }, 900);
           return;
         }
-        setAlert({ text: 'Account created! Please sign in with your password.', isError: false });
+        setAlert({ text: 'Account created. Please sign in with your password.', isError: false });
         setLoginEmail(email);
         setTab('login');
         return;
@@ -183,11 +183,11 @@ export function AuthPage() {
       if (error) throw error;
 
       if (data.session && data.user) {
-        setAlert({ text: 'Account created and signed in! Welcome to TDlxHT.', isError: false });
+        setAlert({ text: 'Account created and signed in.', isError: false });
         window.setTimeout(() => setUser(data.user), 800);
       } else {
         setAlert({
-          text: 'Account created! Confirmation link sent. Please verify your email to continue.',
+          text: 'Account created. Confirmation link sent — please verify your email to continue.',
           isError: false,
         });
       }
@@ -232,7 +232,7 @@ export function AuthPage() {
         const redirectUrl = `${window.location.origin || 'https://tdlxht.vercel.app'}/auth/callback`;
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: redirectUrl });
         if (error) throw error;
-        setAlert({ text: 'Password recovery link sent! Check your inbox and spam folder.', isError: false });
+        setAlert({ text: 'Password recovery link sent. Check your inbox and spam folder.', isError: false });
       }
     } catch (err) {
       setAlert({ text: mapAuthError(err), isError: true });
@@ -253,8 +253,8 @@ export function AuthPage() {
     <SiteShell currentPage="auth">
       <div className="mx-auto flex w-full max-w-lg flex-col items-center px-4 py-12 sm:py-16">
         <div className="mb-4 text-center">
-          <span className="font-mono-num text-xs tracking-wider text-[var(--accent)] uppercase">
-            Account Portal · v{release.version}
+          <span className="font-mono-num text-xs font-medium text-[var(--accent)]">
+            Account portal · v{release.version}
           </span>
         </div>
 
@@ -273,7 +273,7 @@ export function AuthPage() {
           )}
 
           {checkingSession ? (
-            <div className="py-12 text-center text-sm text-[var(--ink-secondary)]">Checking session...</div>
+            <div className="py-12 text-center text-sm text-[var(--ink-secondary)]">Checking session…</div>
           ) : user ? (
             <div className="text-center">
               <div className="mx-auto mb-4 grid size-14 place-items-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
@@ -294,8 +294,8 @@ export function AuthPage() {
                 </span>
               </div>
 
-              <div className="mb-6 rounded-2xl border border-black/10 bg-black/[0.04] p-4 text-left dark:border-white/10 dark:bg-white/[0.04]">
-                <span className="block text-[11px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
+              <div className="mb-6 rounded-2xl border border-[var(--hairline)] bg-[var(--surface-low)] p-4 text-left">
+                <span className="block text-xs font-medium text-[var(--ink-muted)]">
                   User ID (Supabase UID)
                 </span>
                 <code className="font-mono-num mt-1 block break-all text-xs text-[var(--ink-secondary)]">{user.id}</code>
@@ -306,7 +306,7 @@ export function AuthPage() {
                   asChild
                   material="tinted"
                   size="lg"
-                  className="w-full bg-[#b84a27] text-white dark:bg-[#d9724e] dark:text-[#141210]"
+                  className="w-full"
                   icon={<ExternalLink />}
                   iconPosition="end"
                 >
@@ -385,9 +385,9 @@ export function AuthPage() {
                     material="tinted"
                     size="lg"
                     disabled={submitting}
-                    className="mt-2 w-full bg-[#b84a27] text-white dark:bg-[#d9724e] dark:text-[#141210]"
+                    className="mt-2 w-full"
                   >
-                    {submitting ? 'Signing In...' : 'Sign In'}
+                    {submitting ? 'Signing in…' : 'Sign in'}
                   </GlassButton>
                 </form>
               )}
@@ -462,9 +462,9 @@ export function AuthPage() {
                     material="tinted"
                     size="lg"
                     disabled={submitting}
-                    className="mt-2 w-full bg-[#b84a27] text-white dark:bg-[#d9724e] dark:text-[#141210]"
+                    className="mt-2 w-full"
                   >
-                    {submitting ? 'Creating Account...' : 'Create Account'}
+                    {submitting ? 'Creating account…' : 'Create account'}
                   </GlassButton>
                 </form>
               )}
@@ -496,9 +496,9 @@ export function AuthPage() {
                     material="tinted"
                     size="lg"
                     disabled={submitting}
-                    className="mt-2 w-full bg-[#b84a27] text-white dark:bg-[#d9724e] dark:text-[#141210]"
+                    className="mt-2 w-full"
                   >
-                    {submitting ? 'Sending Recovery Link...' : 'Send Reset Link'}
+                    {submitting ? 'Sending recovery link…' : 'Send reset link'}
                   </GlassButton>
                 </form>
               )}

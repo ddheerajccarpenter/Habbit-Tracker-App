@@ -93,6 +93,61 @@ class AppleMotionPhysicsTest {
     assertEquals(expected, AppleMotionSpecs.appleStiffness(response), 0.01f)
   }
 
+  @Test fun tabBarAndQuickTempoPhysicsInvariantsHold() {
+    // Critically damped springs (1.0f) for size, rise, fade, and QUICK default UI/menu transitions
+    assertEquals(1.0f, AppleMotionSpecs.TAB_BAR.size.dampingRatio, 0.0001f)
+    assertEquals(1.0f, AppleMotionSpecs.TAB_BAR.rise.dampingRatio, 0.0001f)
+    assertEquals(1.0f, AppleMotionSpecs.TAB_BAR.fade.dampingRatio, 0.0001f)
+    assertEquals(1.0f, AppleMotionSpecs.DefaultUi.dampingRatio, 0.0001f)
+    assertEquals(1.0f, AppleMotionSpecs.MenuReveal.dampingRatio, 0.0001f)
+
+    // Gesture settle/follow springs reserve 0.85f damping
+    assertEquals(0.85f, AppleMotionSpecs.TAB_BAR.settle.dampingRatio, 0.0001f)
+    assertEquals(0.85f, AppleMotionSpecs.TAB_BAR.follow.dampingRatio, 0.0001f)
+    assertEquals(0.85f, AppleMotionSpecs.MomentumThrow.dampingRatio, 0.0001f)
+    assertEquals(0.85f, AppleMotionSpecs.SheetThrow.dampingRatio, 0.0001f)
+
+    // TAB_BAR spatial/timing constants
+    assertEquals(0.22f, AppleMotionSpecs.TAB_BAR.hangSeconds, 0.0001f)
+    assertEquals(8f, AppleMotionSpecs.TAB_BAR.nearDp, 0.0001f)
+    assertEquals(32f, AppleMotionSpecs.TAB_BAR.pullDp, 0.0001f)
+
+    // QUICK tempo bounds and reduced-motion snap behavior (including Color type safety)
+    assertTrue(AppleMotionSpecs.QUICK.openMs <= 250)
+    assertTrue(AppleMotionSpecs.QUICK.closeMs <= 200)
+    assertEquals(1.0f, (AppleMotionSpecs.QUICK.open<Float>() as androidx.compose.animation.core.SpringSpec).dampingRatio, 0.0001f)
+    assertEquals(1.0f, (AppleMotionSpecs.QUICK.close<Color>() as androidx.compose.animation.core.SpringSpec).dampingRatio, 0.0001f)
+    assertEquals(0.85f, (AppleMotionSpecs.QUICK.settle<Float>() as androidx.compose.animation.core.SpringSpec).dampingRatio, 0.0001f)
+    assertTrue(AppleMotionSpecs.QUICK.open<Color>(reducedMotion = true) is androidx.compose.animation.core.SnapSpec)
+    assertTrue(AppleMotionSpecs.QUICK.close<Float>(reducedMotion = true) is androidx.compose.animation.core.SnapSpec)
+
+    // weigh() clamps degenerate and small bars cleanly and scales up for larger bars
+    val zeroWeight = AppleMotionSpecs.TAB_BAR.weigh(0f, 0f)
+    assertEquals(1f, zeroWeight.scale, 0.0001f)
+    assertEquals(2000f, zeroWeight.threshold, 0.0001f)
+    assertEquals(0.262f, zeroWeight.holdResponse, 0.0001f)
+    assertEquals(0.625f, zeroWeight.holdDamping, 0.0001f)
+    assertEquals(0.4f, zeroWeight.releaseResponse, 0.0001f)
+    assertEquals(0.375f, zeroWeight.releaseDamping, 0.0001f)
+
+    val smallWeight = AppleMotionSpecs.TAB_BAR.weigh(100f, 44f)
+    assertEquals(1.16f, smallWeight.scale, 0.0001f)
+    assertEquals(2000f, smallWeight.threshold, 0.0001f)
+    assertEquals(smallWeight.holdDamping, smallWeight.hold.dampingRatio, 0.0001f)
+    assertEquals(smallWeight.releaseDamping, smallWeight.release.dampingRatio, 0.0001f)
+
+    val nanWeight = AppleMotionSpecs.TAB_BAR.weigh(Float.NaN, -10f)
+    assertEquals(1f, nanWeight.scale, 0.0001f)
+    assertEquals(2000f, nanWeight.threshold, 0.0001f)
+
+    val wideBarWeight = AppleMotionSpecs.TAB_BAR.weigh(360f, 64f)
+    assertTrue(wideBarWeight.threshold > smallWeight.threshold)
+    assertTrue(wideBarWeight.scale < smallWeight.scale)
+    assertEquals(0.314f, wideBarWeight.holdResponse, 0.0001f)
+    assertEquals(0.36f, wideBarWeight.releaseResponse, 0.0001f)
+    assertEquals(0.6f, wideBarWeight.releaseDamping, 0.0001f)
+  }
+
   @Test fun areaPreservingStretchMaintainsPositiveScaleAndShrinksPerpendicularAxis() {
     val (sx, sy) = areaPreservingStretch(velocity = 1400f, maxStretch = 0.22f, velocityScale = 1400f)
     assertEquals(1.22f, sx, 0.001f)

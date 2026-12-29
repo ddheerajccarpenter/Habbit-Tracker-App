@@ -2,6 +2,7 @@ package com.example.ui.motion
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -79,14 +80,96 @@ object AppleMotionSpecs {
     visibilityThreshold = visibilityThreshold
   )
 
-  // Critically damped default (no unsolicited overshoot on menus, sheets opening, or repositions)
-  val DefaultUi: SpringSpec<Float> = appleSpring(dampingRatio = 1.0f, response = 0.35f)
-  val MenuReveal: SpringSpec<Float> = appleSpring(dampingRatio = 1.0f, response = 0.28f)
+  /**
+   * Non-glass `QUICK` tempo presets (open <= 250ms, close <= 200ms).
+   * Critically damped (1.0f) for menus, sheets, and toggles; 0.85f settle is reserved for drag/gesture release.
+   */
+  object QUICK {
+    const val openMs: Int = 250
+    const val closeMs: Int = 200
+    const val openResponse: Float = 0.25f
+    const val closeResponse: Float = 0.20f
+
+    fun <T> open(
+      reducedMotion: Boolean = false,
+      visibilityThreshold: T? = null
+    ): FiniteAnimationSpec<T> =
+      if (reducedMotion) snap()
+      else appleSpring(dampingRatio = 1.0f, response = openResponse, visibilityThreshold = visibilityThreshold)
+
+    fun <T> close(
+      reducedMotion: Boolean = false,
+      visibilityThreshold: T? = null
+    ): FiniteAnimationSpec<T> =
+      if (reducedMotion) snap()
+      else appleSpring(dampingRatio = 1.0f, response = closeResponse, visibilityThreshold = visibilityThreshold)
+
+    fun <T> settle(
+      reducedMotion: Boolean = false,
+      visibilityThreshold: T? = null
+    ): FiniteAnimationSpec<T> =
+      if (reducedMotion) snap()
+      else appleSpring(dampingRatio = 0.85f, response = 0.4f, visibilityThreshold = visibilityThreshold)
+  }
+
+  /**
+   * Size-weighted bar physics constants matched to liquidglass.onemorethink.dev `TAB_BAR` motion
+   * (tactile springs only — zero glass optics).
+   */
+  data class TabBarWeight(
+    val scale: Float,
+    val threshold: Float,
+    val holdResponse: Float,
+    val holdDamping: Float,
+    val releaseResponse: Float,
+    val releaseDamping: Float,
+    val hold: SpringSpec<Float>,
+    val release: SpringSpec<Float>
+  )
+
+  object TAB_BAR {
+    val settle: SpringSpec<Float> = appleSpring(dampingRatio = 0.85f, response = 0.4f)
+    val follow: SpringSpec<Float> = appleSpring(dampingRatio = 0.85f, response = 0.2f)
+    val size: SpringSpec<Float> = appleSpring(dampingRatio = 1.0f, response = 0.25f)
+    val rise: SpringSpec<Float> = appleSpring(dampingRatio = 1.0f, response = 0.25f)
+    val fade: SpringSpec<Float> = appleSpring(dampingRatio = 1.0f, response = 0.4f)
+    const val hangSeconds: Float = 0.22f
+    const val nearDp: Float = 8f
+    const val pullDp: Float = 32f
+
+    fun weigh(widthPx: Float, heightPx: Float): TabBarWeight {
+      val safeW = if (widthPx.isFinite()) widthPx.coerceAtLeast(0f) else 0f
+      val safeH = if (heightPx.isFinite()) heightPx.coerceAtLeast(0f) else 0f
+      val longEdge = maxOf(safeW, safeH)
+      val shortEdge = minOf(safeW, safeH)
+      val small = longEdge < 120f
+      val t = if (small) 0f else ((shortEdge - 44f) / 116f).coerceIn(0f, 1f)
+      val s = if (small) 0f else ((longEdge - 44f) / 116f).coerceIn(0f, 1f)
+      val holdResponse = 0.262f + 0.052f * s
+      val holdDamping = 0.625f
+      val releaseResponse = 0.4f - 0.04f * s
+      val releaseDamping = 0.375f + 0.225f * s
+      return TabBarWeight(
+        scale = if (longEdge > 0f) 1f + (16f - 12f * t) / longEdge else 1f,
+        threshold = if (small) 2000f else 6000f + 18000f * t,
+        holdResponse = holdResponse,
+        holdDamping = holdDamping,
+        releaseResponse = releaseResponse,
+        releaseDamping = releaseDamping,
+        hold = appleSpring(dampingRatio = holdDamping, response = holdResponse),
+        release = appleSpring(dampingRatio = releaseDamping, response = releaseResponse)
+      )
+    }
+  }
+
+  // Critically damped default (QUICK tempo <= 250ms, no unsolicited overshoot on menus, sheets, or toggles)
+  val DefaultUi: SpringSpec<Float> = appleSpring(dampingRatio = 1.0f, response = QUICK.openResponse)
+  val MenuReveal: SpringSpec<Float> = appleSpring(dampingRatio = 1.0f, response = QUICK.openResponse)
   val Press: SpringSpec<Float> = appleSpring(dampingRatio = 0.88f, response = 0.16f)
 
-  // Momentum-driven settle (subtle physical overshoot only when a gesture carried velocity)
-  val MomentumThrow: SpringSpec<Float> = appleMomentumSpring(dampingRatio = 0.80f, response = 0.34f)
-  val SheetThrow: SpringSpec<Float> = appleMomentumSpring(dampingRatio = 0.84f, response = 0.30f)
+  // Momentum-driven settle (0.85f settle reserved for drag/gesture release with velocity)
+  val MomentumThrow: SpringSpec<Float> = appleMomentumSpring(dampingRatio = 0.85f, response = 0.34f)
+  val SheetThrow: SpringSpec<Float> = appleMomentumSpring(dampingRatio = 0.85f, response = 0.30f)
 
   // DesignBookmark Motion curated component springs (mass = 1 equivalents)
   val DockLead: SpringSpec<Float> = spring(dampingRatio = 0.751f, stiffness = 640f)

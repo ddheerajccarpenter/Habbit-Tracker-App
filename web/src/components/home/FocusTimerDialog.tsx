@@ -102,7 +102,7 @@ export function FocusTimerDialog({
   const dashOffset = circumference - circumference * progress;
 
   const statusText = completed
-    ? 'Session completed! Take a 5m break.'
+    ? 'Session completed. Take a 5m break.'
     : running
       ? 'Session active · Zero distractions'
       : remaining < duration
@@ -114,19 +114,19 @@ export function FocusTimerDialog({
       <GlassDialogContent className="max-w-md">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <span className="font-mono-num text-xs tracking-wider text-[var(--accent)] uppercase">Focus Timer Dialog</span>
-            <GlassDialogTitle className="mt-1 font-serif-display text-2xl font-medium">Deep Focus Session</GlassDialogTitle>
+            <span className="font-mono-num text-xs font-medium text-[var(--accent)]">Focus timer</span>
+            <GlassDialogTitle className="mt-1 font-serif-display text-2xl font-medium">Deep focus session</GlassDialogTitle>
           </div>
           <GlassDialogClose className="!size-10 !min-w-0 !px-0 rounded-full" aria-label="Close focus timer">
             <X className="size-4" />
           </GlassDialogClose>
         </div>
 
-        <GlassDialogDescription className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+        <GlassDialogDescription className="mt-1 text-sm text-[var(--ink-secondary)]">
           Offline Pomodoro cadence synchronized with TDlxHT focus sessions.
         </GlassDialogDescription>
 
-        <div className="my-4 flex items-center justify-center gap-5 rounded-2xl border border-black/10 bg-black/[0.04] p-5 dark:border-white/10 dark:bg-white/[0.04]">
+        <div className="my-4 flex items-center justify-center gap-5 rounded-2xl border border-[var(--hairline)] bg-[var(--surface-low)] p-5">
           <svg className="size-[72px] -rotate-90" viewBox="0 0 72 72" aria-hidden="true">
             <circle cx="36" cy="36" r="30" fill="none" stroke="currentColor" strokeOpacity={0.14} strokeWidth="6" />
             <circle
@@ -169,7 +169,6 @@ export function FocusTimerDialog({
           <GlassButton
             size="md"
             material="tinted"
-            className="bg-[#b84a27] text-white dark:bg-[#d9724e] dark:text-[#141210]"
             onClick={() => {
               if (remaining === 0) {
                 setRemaining(duration);
@@ -178,7 +177,7 @@ export function FocusTimerDialog({
               setRunning((r) => !r);
             }}
           >
-            {running ? 'Pause Focus' : remaining < duration && remaining > 0 ? 'Resume Focus' : 'Start Focus'}
+            {running ? 'Pause focus' : remaining < duration && remaining > 0 ? 'Resume focus' : 'Start focus'}
           </GlassButton>
         </GlassDialogFooter>
       </GlassDialogContent>

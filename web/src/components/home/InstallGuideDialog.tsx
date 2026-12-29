@@ -24,7 +24,7 @@ export function InstallGuideDialog({
       <GlassDialogContent className="max-w-lg">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <span className="font-mono-num text-xs tracking-wider text-[var(--accent)] uppercase">Android Installation</span>
+            <span className="font-mono-num text-xs font-medium text-[var(--accent)]">Android installation</span>
             <GlassDialogTitle className="mt-1 font-serif-display text-2xl font-medium">
               Installing TDlxHT v{release.version}
             </GlassDialogTitle>
@@ -34,21 +34,21 @@ export function InstallGuideDialog({
           </GlassDialogClose>
         </div>
 
-        <GlassDialogDescription className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+        <GlassDialogDescription className="mt-1 text-sm text-[var(--ink-secondary)]">
           Supports Android 8.0 Oreo (API 26) through Android 16 (API 36), signed and tracker-free.
         </GlassDialogDescription>
 
-        <ol className="my-4 list-decimal space-y-2.5 pl-5 text-sm text-neutral-700 dark:text-neutral-300">
+        <ol className="my-4 list-decimal space-y-2.5 pl-5 text-sm text-[var(--ink-secondary)]">
           <li>
-            Download <code className="rounded bg-black/8 px-1.5 py-0.5 font-mono-num text-xs dark:bg-white/10">{release.filename}</code> onto your Android device.
+            Download <code className="rounded bg-[var(--surface-container)] px-1.5 py-0.5 font-mono-num text-xs">{release.filename}</code> onto your Android device.
           </li>
           <li>Open the APK file from Downloads or your Android Files app.</li>
           <li>
-            Allow <em>Install unknown apps</em> if prompted, then tap <strong>Install</strong>.
+            Allow Install unknown apps if prompted, then tap <strong>Install</strong>.
           </li>
           <li>
-            Future releases sync cleanly via <code className="rounded bg-black/8 px-1.5 py-0.5 font-mono-num text-xs dark:bg-white/10">version.json</code> inside{' '}
-            <code className="rounded bg-black/8 px-1.5 py-0.5 font-mono-num text-xs dark:bg-white/10">AppUpdateManager</code>.
+            Future releases sync cleanly via <code className="rounded bg-[var(--surface-container)] px-1.5 py-0.5 font-mono-num text-xs">version.json</code> inside{' '}
+            <code className="rounded bg-[var(--surface-container)] px-1.5 py-0.5 font-mono-num text-xs">AppUpdateManager</code>.
           </li>
         </ol>
 
@@ -58,7 +58,6 @@ export function InstallGuideDialog({
             asChild
             material="tinted"
             size="md"
-            className="bg-[#b84a27] text-white dark:bg-[#d9724e] dark:text-[#141210]"
             icon={<Download />}
             iconPosition="start"
           >

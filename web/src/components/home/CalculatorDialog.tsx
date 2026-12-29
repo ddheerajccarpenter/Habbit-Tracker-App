@@ -50,8 +50,8 @@ export function CalculatorDialog({
       <GlassDialogContent className="max-w-xl">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <span className="font-mono-num text-xs tracking-wider text-[var(--accent)] uppercase">
-              {tool.category.toUpperCase()} · #{tool.num}
+            <span className="font-mono-num text-xs font-medium text-[var(--accent)]">
+              {tool.category.charAt(0).toUpperCase() + tool.category.slice(1)} · #{tool.num}
             </span>
             <GlassDialogTitle className="mt-1 font-serif-display text-2xl font-medium">{tool.name}</GlassDialogTitle>
           </div>
@@ -60,14 +60,14 @@ export function CalculatorDialog({
           </GlassDialogClose>
         </div>
 
-        <GlassDialogDescription className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+        <GlassDialogDescription className="mt-1 text-sm text-[var(--ink-secondary)]">
           {tool.desc}
         </GlassDialogDescription>
 
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {tool.fields.map((field) => (
             <div key={field.key} className={`flex flex-col gap-1.5 ${field.type === 'segmented' ? 'sm:col-span-2' : ''}`}>
-              <label htmlFor={`calc-field-${tool.id}-${field.key}`} className="px-1 text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+              <label htmlFor={`calc-field-${tool.id}-${field.key}`} className="px-1 text-xs font-semibold text-[var(--ink-secondary)]">
                 {field.label}
               </label>
               {field.type === 'segmented' ? (
@@ -97,11 +97,11 @@ export function CalculatorDialog({
           ))}
         </div>
 
-        <div className="my-4 grid grid-cols-2 gap-3 rounded-2xl border border-black/10 bg-black/[0.04] p-4 dark:border-white/10 dark:bg-white/[0.04]">
+        <div className="my-4 grid grid-cols-2 gap-3 rounded-2xl border border-[var(--hairline)] bg-[var(--surface-low)] p-4">
           {computed.results.map((r) => (
             <div key={r.label}>
-              <span className="block text-[11px] font-medium text-neutral-500 dark:text-neutral-400">{r.label}</span>
-              <strong className="font-mono-num text-base font-semibold text-neutral-950 dark:text-white">{r.value}</strong>
+              <span className="block text-xs font-medium text-[var(--ink-muted)]">{r.label}</span>
+              <strong className="font-mono-num text-base font-semibold text-[var(--ink)]">{r.value}</strong>
             </div>
           ))}
         </div>
@@ -118,10 +118,9 @@ export function CalculatorDialog({
           <GlassActionButton
             size="md"
             material="tinted"
-            className="bg-[#b84a27] text-white dark:bg-[#d9724e] dark:text-[#141210]"
             disabled={computed.canCreateTask === false}
-            pendingLabel="Saving Task"
-            successLabel="Task Added"
+            pendingLabel="Saving task"
+            successLabel="Task added"
             resetAfter={1200}
             onAction={async () => {
               onCreateTask(computed.taskTitle, tool.name);
@@ -131,7 +130,7 @@ export function CalculatorDialog({
               }, 380);
             }}
           >
-            + Create Task from Result
+            Create task from result
           </GlassActionButton>
         </GlassDialogFooter>
       </GlassDialogContent>

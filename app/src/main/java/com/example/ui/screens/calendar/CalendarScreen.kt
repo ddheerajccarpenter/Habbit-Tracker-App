@@ -301,12 +301,12 @@ fun CalendarScreen(
           verticalAlignment = Alignment.CenterVertically
         ) {
           Text(
-            text = if (isToday) "TODAY'S AGENDA • $formattedSelected" else "AGENDA FOR $formattedSelected",
+            text = if (isToday) "Today's agenda • $formattedSelected" else "Agenda for $formattedSelected",
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
               fontWeight = FontWeight.SemiBold,
-              letterSpacing = 0.8.sp,
+              letterSpacing = 0.sp,
               color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
             )
           )
@@ -329,7 +329,7 @@ fun CalendarScreen(
               style = TextStyle(
                 fontFamily = StrongFontFamily,
                 fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = InkPrimary
               )
             )
@@ -369,7 +369,7 @@ fun CalendarScreen(
               style = TextStyle(
                 fontFamily = StrongFontFamily,
                 fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = InkPrimary
               )
             )
@@ -394,7 +394,7 @@ fun CalendarScreen(
                   maxLines = 1,
                   textAlign = TextAlign.Center,
                   style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Medium,
                     fontFeatureSettings = "tnum"
                   ),
                   modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp)
@@ -433,7 +433,7 @@ fun CalendarScreen(
               style = TextStyle(
                 fontFamily = StrongFontFamily,
                 fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = InkPrimary
               )
             )
@@ -474,7 +474,7 @@ fun CalendarScreen(
             style = TextStyle(
               fontFamily = StrongFontFamily,
               fontSize = 18.sp,
-              fontWeight = FontWeight.Bold,
+              fontWeight = FontWeight.SemiBold,
               color = InkPrimary
             )
           )
@@ -605,7 +605,7 @@ fun MonthViewCard(
             Text(
               text = month.format(DateTimeFormatter.ofPattern("MMMM", Locale.getDefault())),
               style = androidx.compose.material3.MaterialTheme.typography.titleLarge.copy(
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = scheme.onSurface
               )
             )
@@ -672,7 +672,7 @@ fun MonthViewCard(
             text = dayLabel,
             style = TextStyle(
               fontSize = 12.sp,
-              fontWeight = FontWeight.Bold,
+              fontWeight = FontWeight.Medium,
               color = scheme.onSurfaceVariant,
               textAlign = TextAlign.Center
             ),
@@ -751,7 +751,7 @@ fun MonthViewCard(
                 Text(
                   text = cellDate.dayOfMonth.toString(),
                   style = androidx.compose.material3.MaterialTheme.typography.bodyMedium.copy(
-                    fontWeight = if (isSelected || isTodayCell) FontWeight.Bold else FontWeight.Normal,
+                    fontWeight = if (isSelected || isTodayCell) FontWeight.SemiBold else FontWeight.Normal,
                     color = when {
                       isSelected -> scheme.onPrimary
                       !isCurrent -> scheme.onSurfaceVariant.copy(alpha = 0.45f)
@@ -845,15 +845,15 @@ fun WeekViewCard(
       ) {
         Column(modifier = Modifier.weight(1f)) {
           Text(
-            text = "WEEKLY SCHEDULE",
-            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = scheme.onSurfaceVariant)
+            text = "Weekly schedule",
+            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp, color = scheme.onSurfaceVariant)
           )
           val startFormat = weekStart.format(DateTimeFormatter.ofPattern("MMM d"))
           val endFormat = weekDays.last().format(DateTimeFormatter.ofPattern("MMM d, yyyy"))
           Text(
             text = "$startFormat – $endFormat",
             style = androidx.compose.material3.MaterialTheme.typography.titleMedium.copy(
-              fontWeight = FontWeight.Bold,
+              fontWeight = FontWeight.SemiBold,
               color = scheme.onSurface
             )
           )
@@ -923,7 +923,7 @@ fun WeekViewCard(
               text = date.format(DateTimeFormatter.ofPattern("EEE", Locale.getDefault())).uppercase(),
               style = TextStyle(
                 fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Medium,
                 color = when {
                   isSelected -> scheme.onPrimaryContainer
                   isToday -> scheme.primary
@@ -950,7 +950,7 @@ fun WeekViewCard(
               Text(
                 text = date.dayOfMonth.toString(),
                 style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(
-                  fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium,
+                  fontWeight = if (isSelected || isToday) FontWeight.SemiBold else FontWeight.Medium,
                   color = when {
                     isSelected -> scheme.onPrimary
                     isToday -> scheme.primary
@@ -1047,7 +1047,7 @@ fun DayViewSelector(
           Text(
             text = selectedDate.format(DateTimeFormatter.ofPattern("EEEE", Locale.getDefault())),
             style = androidx.compose.material3.MaterialTheme.typography.titleLarge.copy(
-              fontWeight = FontWeight.Bold,
+              fontWeight = FontWeight.SemiBold,
               color = scheme.onSurface
             )
           )
@@ -1060,7 +1060,7 @@ fun DayViewSelector(
               Text(
                 text = "Today",
                 style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
-                  fontWeight = FontWeight.Bold
+                  fontWeight = FontWeight.Medium
                 ),
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
               )

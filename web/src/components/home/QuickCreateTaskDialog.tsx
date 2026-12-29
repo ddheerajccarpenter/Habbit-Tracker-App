@@ -49,21 +49,21 @@ export function QuickCreateTaskDialog({
       <GlassDialogContent className="max-w-md">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <span className="font-mono-num text-xs tracking-wider text-[var(--accent)] uppercase">Quick Create Sheet</span>
-            <GlassDialogTitle className="mt-1 font-serif-display text-2xl font-medium">New Task</GlassDialogTitle>
+            <span className="font-mono-num text-xs font-medium text-[var(--accent)]">Quick create</span>
+            <GlassDialogTitle className="mt-1 font-serif-display text-2xl font-medium">New task</GlassDialogTitle>
           </div>
           <GlassDialogClose className="!size-10 !min-w-0 !px-0 rounded-full" aria-label="Close new task dialog">
             <X className="size-4" />
           </GlassDialogClose>
         </div>
 
-        <GlassDialogDescription className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+        <GlassDialogDescription className="mt-1 text-sm text-[var(--ink-secondary)]">
           Add an offline task directly to the interactive Today dashboard preview.
         </GlassDialogDescription>
 
         <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4">
           <Field name="taskTitle" className="relative flex flex-col gap-1.5">
-            <FieldLabel className="px-1 text-xs font-semibold text-neutral-700 dark:text-neutral-300">Task Title</FieldLabel>
+            <FieldLabel className="px-1 text-xs font-semibold text-[var(--ink-secondary)]">Task title</FieldLabel>
             <GlassInput
               id="quick-task-title"
               name="taskTitle"
@@ -79,23 +79,23 @@ export function QuickCreateTaskDialog({
           </Field>
 
           <Field name="taskCategory" className="flex flex-col gap-1.5">
-            <FieldLabel className="px-1 text-xs font-semibold text-neutral-700 dark:text-neutral-300">Category</FieldLabel>
+            <FieldLabel className="px-1 text-xs font-semibold text-[var(--ink-secondary)]">Category</FieldLabel>
             <GlassInput
               id="quick-task-category"
               name="taskCategory"
               size="md"
               value={category}
               onValueChange={setCategory}
-              placeholder="Work, Study, Personal..."
+              placeholder="Work, Study, Personal"
               clearLabel="Clear category"
               className="w-full"
             />
           </Field>
 
           <div className="flex flex-col gap-1.5">
-            <span className="px-1 text-xs font-semibold text-neutral-700 dark:text-neutral-300">Priority Tier</span>
+            <span className="px-1 text-xs font-semibold text-[var(--ink-secondary)]">Priority tier</span>
             <GlassTabs<DemoTask['priority']>
-              aria-label="Priority Tier"
+              aria-label="Priority tier"
               size="sm"
               className="self-start"
               value={priority}
@@ -115,11 +115,10 @@ export function QuickCreateTaskDialog({
               type="submit"
               material="tinted"
               size="md"
-              className="bg-[#b84a27] text-white dark:bg-[#d9724e] dark:text-[#141210]"
               icon={<Plus />}
               iconPosition="start"
             >
-              Add Task
+              Add task
             </GlassButton>
           </GlassDialogFooter>
         </form>

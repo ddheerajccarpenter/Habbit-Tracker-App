@@ -19,29 +19,26 @@ function readInitialTheme(): ThemeMode {
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-export function notifyGlassHosts() {
-  if (typeof document === 'undefined') return
-  const hosts = document.querySelectorAll('[data-glass-host]')
-  for (const host of hosts) {
-    host.dispatchEvent(new Event('glass-measure'))
-  }
-}
-
-export function applyThemeToDom(theme: ThemeMode) {
+export function applyThemeToDom(theme: ThemeMode, suppressTransitions = false) {
   const root = document.documentElement;
   const isDark = theme === 'dark';
+  if (suppressTransitions) {
+    root.classList.add('theme-switching');
+  }
   root.setAttribute('data-theme', theme);
   root.classList.toggle('dark', isDark);
   root.style.colorScheme = theme;
 
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   if (meta) {
-    meta.content = isDark ? '#0b0c10' : '#ede5d7';
+    meta.content = isDark ? '#000000' : '#FBF8F5';
   }
 
-  requestAnimationFrame(() => {
-    notifyGlassHosts();
-  });
+  if (suppressTransitions) {
+    // Force style flush so surfaces swap crisply instead of smearing.
+    void root.offsetHeight;
+    requestAnimationFrame(() => root.classList.remove('theme-switching'));
+  }
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -54,7 +51,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     if (typeof window !== 'undefined') {
       window.localStorage.setItem(STORAGE_KEY, next);
       window.localStorage.setItem(LEGACY_KEY, next);
-      applyThemeToDom(next);
+      applyThemeToDom(next, true);
       window.dispatchEvent(new CustomEvent('tdlxht-theme-change', { detail: { theme: next, isDark: next === 'dark' } }));
     }
   }, []);
@@ -71,7 +68,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const onStorage = (e: StorageEvent) => {
       if ((e.key === STORAGE_KEY || e.key === LEGACY_KEY) && (e.newValue === 'light' || e.newValue === 'dark')) {
         setThemeState(e.newValue);
-        applyThemeToDom(e.newValue);
+        applyThemeToDom(e.newValue, true);
       }
     };
     window.addEventListener('storage', onStorage);

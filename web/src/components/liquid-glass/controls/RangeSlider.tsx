@@ -1,13 +1,10 @@
 import { scrubTo } from '@ui-sdk/core/number'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { Slider, SliderThumb, SliderTrack } from '@ui-sdk/react/slider'
-import { useRef, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 
 import { GlassCounter } from '../glass-counter'
-import { drawTrack, scaleOptics } from './glass/draw'
-import { PRESS, pressedLens, sliderOptics, stepSpring, saturate, type Spring } from './glass/physics'
-import { glassTokens } from './glass/tokens'
-import { useGlassCanvas } from './glass/useGlassCanvas'
+import { clamp, prefersReducedMotion, stepSpring, type Spring } from '../motion'
 import { Icon, type IconName } from './Icon'
 import { useElementSize, useSyncedState, type Theme } from './shared'
 
@@ -18,38 +15,22 @@ export type RangeSliderProps = {
   max?: number
   step?: number
   label?: string
-  /** Submits the value with the form around it under this name. */
   name?: string
   theme?: Theme
-  /** Colour of the filled part of the track: a hex, rgb() or named colour, not a CSS variable. Defaults to the kit's blue. */
   color?: string
   size?: 'sm' | 'md' | 'lg' | 'xl'
   startIcon?: IconName | 'none'
   endIcon?: IconName | 'none'
   showValue?: boolean
-  /** At rest: 1 (default) = a flat white pill, 0 = clear glass. Held, it is always clear glass. */
-  restFrost?: number
-  /** Size of the lens while held: 1 (default) is the full lens, down to 0.57, where it is no taller than the thumb at rest. Its optics shrink with it. */
-  lensScale?: number
-  refraction?: number
-  dispersion?: number
-  rimIntensity?: number
-  magnification?: number
-  motionStretch?: number
-  motionSmoothing?: number
-  pressSpeed?: number
-  pressBounce?: number
 }
 
-// The hero slider's design units (params.ts / engine.ts).
-const TRACK = 32
-const LENS = { w: 245, h: 120 }
-const REST = { w: 132, h: 68 }
-const PRESS_LEAD = 22
-/** The smallest `lensScale`: a held lens as tall as the thumb at rest. Above 1 it would leave the canvas. */
-const MIN_LENS = REST.h / LENS.h
-const MARGIN = { x: 80, top: 80, bottom: 220 }
-const trackHeights = { sm: 8, md: 12, lg: 18, xl: 26 }
+const trackHeights = { sm: 6, md: 8, lg: 10, xl: 12 }
+const thumbDims = {
+  sm: { w: 18, h: 18 },
+  md: { w: 22, h: 22 },
+  lg: { w: 26, h: 26 },
+  xl: { w: 30, h: 30 },
+}
 
 export function RangeSlider({
   value = 50,
@@ -65,136 +46,103 @@ export function RangeSlider({
   startIcon = 'none',
   endIcon = 'none',
   showValue = true,
-  restFrost = 1,
-  lensScale = 1,
-  refraction = 37,
-  dispersion = 0.12,
-  rimIntensity = 0.55,
-  magnification = 0,
-  motionStretch = 3,
-  motionSmoothing = 30,
-  pressSpeed = PRESS.omega,
-  pressBounce = 1 - PRESS.zeta,
 }: RangeSliderProps) {
   const [current, setCurrent] = useSyncedState(value, onChange)
   const [areaRef, { width: areaW }] = useElementSize<HTMLDivElement>()
+  const fraction = max > min ? clamp((current - min) / (max - min)) : 0
+  const [visual, setVisual] = useState(fraction)
+  const [held, setHeld] = useState(false)
 
-  const unit = trackHeights[size] / TRACK
-  const length = Math.max(areaW / unit, 1)
-  const areaH = REST.h * unit + 8
-  const fraction = max > min ? saturate((current - min) / (max - min)) : 0
+  const springRef = useRef<Spring>({ x: fraction, v: 0 })
+  const rafRef = useRef(0)
+  const lastRef = useRef(0)
+  const targetRef = useRef(fraction)
+  const dragRef = useRef<{ id: number; startX: number; startFraction: number; before: number; moved: boolean } | null>(null)
 
-  const sim = useRef({ value: { x: fraction, v: 0 } as Spring, press: { x: 0, v: 0 } as Spring, stretch: 0, pressed: false })
-  // One pointer at a time (a second finger changes nothing). `before`: the value the press found, put back if the browser takes the touch for a scroll before it has moved the thumb.
-  const drag = useRef<{ id: number; startX: number; startFraction: number; before: number; moved: boolean } | null>(null)
-  const scale = Math.min(1, Math.max(MIN_LENS, lensScale)) || 1
-  const full = { ...sliderOptics, refraction, dispersion, rimIntensity, magnification }
-  // At 1 nothing is scaled: the lens and its optics are the ones the slider has always had.
-  const optics = scale === 1 ? full : scaleOptics(full, scale)
-  const held = scale === 1 ? LENS : { w: LENS.w * scale, h: LENS.h * scale }
-
-  const glassCenter = () => {
-    const s = sim.current
-    const lens = pressedLens(s.press.x, REST, held, restFrost, optics)
-    const pc = saturate(s.press.x)
-    const inset = lens.hx * (1 - 0.44 * pc)
-    // The plain CSS thumb has no springs: it stands where the value is.
-    if (failed) return { lens, x: Math.min(length - REST.w / 2, Math.max(REST.w / 2, fraction * length)) }
-    return { lens, x: Math.min(length - inset, Math.max(inset, s.value.x * length - PRESS_LEAD * scale * pc)) }
+  const animateTo = (goal: number, zeta: number) => {
+    targetRef.current = goal
+    if (prefersReducedMotion()) {
+      springRef.current = { x: goal, v: 0 }
+      setVisual(goal)
+      return
+    }
+    if (rafRef.current) return
+    lastRef.current = 0
+    const tick = (now: number) => {
+      const dt = lastRef.current ? Math.min((now - lastRef.current) / 1000, 1 / 30) : 1 / 60
+      lastRef.current = now
+      const moving = stepSpring(springRef.current, targetRef.current, 28, zeta, dt)
+      setVisual(clamp(springRef.current.x))
+      if (moving) {
+        rafRef.current = requestAnimationFrame(tick)
+      } else {
+        rafRef.current = 0
+        lastRef.current = 0
+      }
+    }
+    rafRef.current = requestAnimationFrame(tick)
   }
 
-  const { canvasRef, failed } = useGlassCanvas({
-    width: areaW + MARGIN.x * 2 * unit,
-    height: (MARGIN.top + MARGIN.bottom) * unit,
-    unit,
-    cursorLight: true,
-    step(dt, reduced) {
-      const s = sim.current
-      const pressTarget = s.pressed ? 1 : 0
-      if (reduced) {
-        s.value = { x: fraction, v: 0 }
-        s.press = { x: pressTarget, v: 0 }
-        s.stretch = 0
-        return false
-      }
-      const moving = stepSpring(s.value, fraction, Math.max(motionSmoothing, 0.01), 1, dt)
-      // Velocity-driven squash & stretch
-      const speed = s.value.v * length
-      const stretch = Math.max(-0.04, Math.min(0.04, speed * 3e-5 * motionStretch))
-      s.stretch += (stretch - s.stretch) * Math.min(1, dt * 18)
-      const zeta = Math.min(1, Math.max(0.05, 1 - pressBounce))
-      const pressing = stepSpring(s.press, pressTarget, Math.max(pressSpeed, 0.01), zeta, dt)
-      return moving || pressing || Math.abs(s.stretch) > 1e-4
-    },
-    draw(bg, _fg, tokens, _theme, paint = (painter, values) => void painter(bg, values)) {
-      const s = sim.current
-      paint(drawTrack, {
-        x: MARGIN.x * unit,
-        y: MARGIN.top * unit,
-        length: areaW,
-        height: TRACK * unit,
-        fillEnd: (MARGIN.x + s.value.x * length) * unit,
-        track: tokens.track,
-        accent: color ?? tokens.accent,
-      })
-      const { lens, x } = glassCenter()
-      return {
-        ...lens,
-        x: MARGIN.x + x,
-        y: MARGIN.top,
-        stretchX: 1 + Math.abs(s.stretch),
-        stretchY: 1 - Math.abs(s.stretch) * 0.45,
-        shiftX: s.stretch * -60,
-        // The resting thumb is a white pill in both themes; it turns to glass only while held.
-        frostCenter: '#ffffff',
-        frostEdge: '#e9ebef',
-      }
-    },
-  })
+  useEffect(() => {
+    if (!dragRef.current) animateTo(fraction, 1)
+  }, [fraction])
+
+  useEffect(() => () => cancelAnimationFrame(rafRef.current), [])
 
   const setFraction = (f: number) => {
-    const raw = min + saturate(f) * (max - min)
+    const raw = min + clamp(f) * (max - min)
     setCurrent(scrubTo(raw, { min, max, step }).value)
   }
+
   const localX = (e: PointerEvent<HTMLDivElement>) => e.clientX - e.currentTarget.getBoundingClientRect().left
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 || drag.current) return
+    if (e.button !== 0 || dragRef.current || areaW <= 0) return
     e.currentTarget.setPointerCapture(e.pointerId)
-    sim.current.pressed = true
+    setHeld(true)
     const x = localX(e)
-    const { lens, x: gx } = glassCenter()
-    let start = fraction
-    // Clicked the track rather than the glass: jump there, then drag relative to it.
-    if (Math.abs(x / unit - gx) > lens.hx + 8) {
-      start = x / areaW
-      setFraction(start)
-    }
-    drag.current = { id: e.pointerId, startX: x, startFraction: start, before: current, moved: false }
+    const nextF = clamp(x / areaW)
+    setFraction(nextF)
+    animateTo(nextF, 1)
+    dragRef.current = { id: e.pointerId, startX: x, startFraction: nextF, before: current, moved: false }
     e.preventDefault()
   }
+
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    const d = drag.current
-    if (!d || e.pointerId !== d.id) return
+    const d = dragRef.current
+    if (!d || e.pointerId !== d.id || areaW <= 0) return
     const dx = localX(e) - d.startX
-    if (Math.abs(dx) > 3) d.moved = true
-    setFraction(d.startFraction + dx / areaW)
-  }
-  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
-    const d = drag.current
-    if (d && e.pointerId !== d.id) return
-    // A touch the page took for a scroll leaves the value as it found it.
-    if (d && e.type === 'pointercancel' && !d.moved) setCurrent(d.before)
-    drag.current = null
-    sim.current.pressed = false
+    if (Math.abs(dx) > 2) d.moved = true
+    const nextF = clamp(d.startFraction + dx / areaW)
+    setFraction(nextF)
+    springRef.current = { x: nextF, v: 0 }
+    setVisual(nextF)
   }
 
+  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    const d = dragRef.current
+    if (!d || e.pointerId !== d.id) return
+    if (e.type === 'pointercancel' && !d.moved) {
+      setCurrent(d.before)
+      animateTo(max > min ? clamp((d.before - min) / (max - min)) : 0, 1)
+    } else {
+      animateTo(springRef.current.x, d.moved ? 0.85 : 1)
+    }
+    dragRef.current = null
+    setHeld(false)
+  }
+
+  const th = trackHeights[size]
+  const td = thumbDims[size]
+  const areaH = Math.max(36, td.h + 12)
+  const accent = color ?? 'var(--accent)'
+
   return (
-    <Field data-theme={theme} className="flex w-full max-w-md flex-col gap-2">
+    <Field data-theme={theme} className="flex w-full max-w-md flex-col gap-1.5">
       {(label || showValue) && (
-        <div className="flex items-center justify-between px-1 text-[13px] font-medium">
-          <FieldLabel className="text-neutral-900 dark:text-white">{label}</FieldLabel>
-          {showValue && <GlassCounter value={current} format={{ maximumFractionDigits: 20 }} follow className="text-neutral-500" />}
+        <div className="flex items-center justify-between px-0.5 text-[13px] font-medium">
+          <FieldLabel className="text-[var(--ink)]">{label}</FieldLabel>
+          {showValue && <GlassCounter value={current} format={{ maximumFractionDigits: 20 }} follow className="font-mono-num text-[var(--ink-secondary)]" />}
         </div>
       )}
       <Slider
@@ -205,46 +153,42 @@ export function RangeSlider({
         step={step}
         largeStep={(max - min) / 10}
         name={name}
-        className="flex items-center gap-4 text-neutral-500"
+        className="flex items-center gap-3 text-[var(--ink-muted)]"
       >
-        {startIcon !== 'none' && <Icon name={startIcon} size={Math.max(14, trackHeights[size] + 4)} className="relative z-10" />}
+        {startIcon !== 'none' && <Icon name={startIcon} size={16} strokeWidth={1.75} className="shrink-0" />}
         <SliderTrack
           ref={areaRef}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
-          className="relative flex-1 cursor-grab touch-pan-y [-webkit-tap-highlight-color:transparent] rounded-full select-none active:cursor-grabbing has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-[#3291FF]"
+          className="relative flex-1 cursor-grab touch-pan-y rounded-full select-none active:cursor-grabbing has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-[var(--accent)]"
           style={{ height: areaH }}
         >
-          <canvas
-            ref={canvasRef}
+          <span
             aria-hidden="true"
-            className="pointer-events-none absolute"
+            className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 overflow-hidden rounded-full bg-[var(--surface-high)]"
+            style={{ height: th }}
+          >
+            <span
+              className="absolute inset-y-0 left-0 rounded-full"
+              style={{ width: `${visual * 100}%`, backgroundColor: accent }}
+            />
+          </span>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 rounded-full border border-[var(--hairline)] bg-[var(--surface)] shadow-[0_2px_6px_rgba(33,24,19,0.2)] transition-[scale] duration-150 ease-out motion-reduce:scale-100! dark:bg-[#F5EDE7]"
             style={{
-              left: -MARGIN.x * unit,
-              top: areaH / 2 - MARGIN.top * unit,
-              width: areaW + MARGIN.x * 2 * unit,
-              height: (MARGIN.top + MARGIN.bottom) * unit,
-              visibility: failed ? 'hidden' : undefined,
+              width: td.w,
+              height: td.h,
+              left: `clamp(${td.w / 2}px, ${visual * 100}%, calc(100% - ${td.w / 2}px))`,
+              transform: 'translate(-50%, -50%)',
+              scale: held ? '1.08' : '1',
             }}
           />
-          {/* Without WebGL2: the same track and thumb in plain CSS. */}
-          {failed && (
-            <span aria-hidden="true" className="pointer-events-none absolute inset-0">
-              <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 overflow-hidden rounded-full bg-[#c6c5c9] dark:bg-[#34353b]" style={{ height: TRACK * unit }}>
-                <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${fraction * 100}%`, background: color ?? glassTokens.light.accent }} />
-              </span>
-              <span
-                className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-black/10 bg-white"
-                style={{ left: `clamp(${(REST.w * unit) / 2}px, ${fraction * 100}%, calc(100% - ${(REST.w * unit) / 2}px))`, width: REST.w * unit, height: REST.h * unit }}
-              />
-            </span>
-          )}
-          {/* The thumb carries the input that takes focus; the canvas draws the glass. */}
           <SliderThumb className="pointer-events-none size-px" />
         </SliderTrack>
-        {endIcon !== 'none' && <Icon name={endIcon} size={Math.max(14, trackHeights[size] + 4)} className="relative z-10" />}
+        {endIcon !== 'none' && <Icon name={endIcon} size={16} strokeWidth={1.75} className="shrink-0" />}
       </Slider>
     </Field>
   )

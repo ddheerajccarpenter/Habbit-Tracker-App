@@ -333,7 +333,7 @@ fun HabitDetailEditScreen(
                 style = TextStyle(
                   fontFamily = StrongFontFamily,
                   fontSize = 15.sp,
-                  fontWeight = FontWeight.Bold,
+                  fontWeight = FontWeight.Medium,
                   color = scheme.onPrimary
                 )
               )
@@ -348,11 +348,11 @@ fun HabitDetailEditScreen(
       item {
         val scheme = androidx.compose.material3.MaterialTheme.colorScheme
         Text(
-          text = "HABIT DETAILS & NOTES",
+          text = "Habit details & notes",
           style = TextStyle(
             fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.sp,
             color = InkSecondary
           )
         )
@@ -430,11 +430,11 @@ fun HabitDetailEditScreen(
       // COLOR TAG
       item {
         Text(
-          text = "COLOR TAG",
+          text = "Color tag",
           style = TextStyle(
             fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.sp,
             color = InkSecondary
           )
         )
@@ -451,11 +451,11 @@ fun HabitDetailEditScreen(
       // FREQUENCY & GOALS (Matching screenshot 7)
       item {
         Text(
-          text = "FREQUENCY & GOALS",
+          text = "Frequency & goals",
           style = TextStyle(
             fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.sp,
             color = InkSecondary
           )
         )
@@ -487,11 +487,11 @@ fun HabitDetailEditScreen(
             ) {
               Column {
                 Text(
-                  text = "DAILY TARGET",
+                  text = "Daily target",
                   style = TextStyle(
                     fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp,
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = 0.sp,
                     color = InkSecondary
                   )
                 )
@@ -501,7 +501,7 @@ fun HabitDetailEditScreen(
                   suffix = " $targetUnit",
                   style = TextStyle(
                     fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = InkPrimary
                   )
                 )
@@ -539,7 +539,7 @@ fun HabitDetailEditScreen(
 
                 AppleOdometerText(
                   value = targetValue.toInt(),
-                  style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = InkPrimary)
+                  style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = InkPrimary)
                 )
 
                 // Increment button
@@ -599,11 +599,11 @@ fun HabitDetailEditScreen(
       // REMINDERS (Matching screenshot 7 with multi-session support)
       item {
         Text(
-          text = "REMINDERS",
+          text = "Reminders",
           style = TextStyle(
             fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.sp,
             color = InkSecondary
           )
         )
@@ -791,7 +791,7 @@ fun HabitDetailEditScreen(
                       ) {
                         Text(
                           text = sessionTime,
-                          style = TextStyle(fontSize = 13.sp, color = PillTextDark, fontWeight = FontWeight.Bold)
+                          style = TextStyle(fontSize = 13.sp, color = PillTextDark, fontWeight = FontWeight.Medium)
                         )
                       }
                     }
@@ -810,11 +810,11 @@ fun HabitDetailEditScreen(
       item {
         val scheme = androidx.compose.material3.MaterialTheme.colorScheme
         Text(
-          text = "CATEGORY TAGS",
+          text = "Category tags",
           style = TextStyle(
             fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.sp,
             color = InkSecondary
           )
         )
@@ -867,7 +867,7 @@ fun HabitDetailEditScreen(
                     text = cat,
                     style = TextStyle(
                       fontSize = 14.sp,
-                      fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                      fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                       color = textCol
                     )
                   )
@@ -907,11 +907,11 @@ fun HabitDetailEditScreen(
                 .padding(14.dp)
             ) {
               Text(
-                text = "HABIT STATS",
+                text = "Habit stats",
                 style = TextStyle(
                   fontSize = 11.sp,
-                  fontWeight = FontWeight.Bold,
-                  letterSpacing = 1.sp,
+                  fontWeight = FontWeight.SemiBold,
+                  letterSpacing = 0.sp,
                   color = InkSecondary
                 )
               )
@@ -922,20 +922,20 @@ fun HabitDetailEditScreen(
                 horizontalArrangement = Arrangement.SpaceAround
               ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                  Text(text = "${streakInfo.currentStreak}d", style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = InkPrimary))
+                  Text(text = "${streakInfo.currentStreak}d", style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = InkPrimary))
                   Text(text = "Current Streak", style = TextStyle(fontSize = 11.sp, color = InkSecondary))
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                  Text(text = "${streakInfo.longestStreak}d", style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = InkPrimary))
+                  Text(text = "${streakInfo.longestStreak}d", style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = InkPrimary))
                   Text(text = "Best Streak", style = TextStyle(fontSize = 11.sp, color = InkSecondary))
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                  Text(text = "${streakInfo.totalCompletions}", style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = InkPrimary))
+                  Text(text = "${streakInfo.totalCompletions}", style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = InkPrimary))
                   Text(text = "Total Done", style = TextStyle(fontSize = 11.sp, color = InkSecondary))
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                   val ratePct = (streakInfo.completionRate * 100).toInt()
-                  Text(text = "$ratePct%", style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = InkPrimary))
+                  Text(text = "$ratePct%", style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = InkPrimary))
                   Text(text = "Success Rate", style = TextStyle(fontSize = 11.sp, color = InkSecondary))
                 }
               }
@@ -1019,7 +1019,7 @@ fun HabitDetailEditScreen(
             style = TextStyle(
               fontFamily = StrongFontFamily,
               fontSize = 16.sp,
-              fontWeight = FontWeight.Bold,
+              fontWeight = FontWeight.Medium,
               color = androidx.compose.material3.MaterialTheme.colorScheme.onPrimary
             )
           )
@@ -1052,7 +1052,7 @@ fun HabitDetailEditScreen(
                 text = "Delete Habit",
                 style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(
                   fontSize = 15.sp,
-                  fontWeight = FontWeight.Bold,
+                  fontWeight = FontWeight.Medium,
                   color = androidx.compose.material3.MaterialTheme.colorScheme.onErrorContainer
                 )
               )
@@ -1096,7 +1096,7 @@ fun HabitDetailEditScreen(
               style = TextStyle(
                 fontFamily = StrongFontFamily,
                 fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = AccentRed
               )
             )
@@ -1149,7 +1149,7 @@ fun HabitDetailEditScreen(
                   text = "Discard",
                   style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(
                     color = androidx.compose.material3.MaterialTheme.colorScheme.onErrorContainer,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Medium
                   )
                 )
               }

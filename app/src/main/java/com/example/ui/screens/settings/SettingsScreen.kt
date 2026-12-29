@@ -265,7 +265,7 @@ fun SettingsScreen(
                 style = TextStyle(
                   fontFamily = StrongFontFamily,
                   fontSize = 20.sp,
-                  fontWeight = FontWeight.Bold,
+                  fontWeight = FontWeight.SemiBold,
                   color = scheme.onPrimaryContainer
                 )
               )
@@ -286,7 +286,7 @@ fun SettingsScreen(
               Text(
                 text = email,
                 style = androidx.compose.material3.MaterialTheme.typography.titleMedium.copy(
-                  fontWeight = FontWeight.Bold,
+                  fontWeight = FontWeight.SemiBold,
                   color = scheme.onSurface
                 ),
                 maxLines = 1,
@@ -386,8 +386,8 @@ fun SettingsScreen(
       // 2. THEME & DISPLAY (Grouped Inset)
       item {
         Text(
-          text = "APPEARANCE & CLOCK",
-          style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = InkSecondary)
+          text = "Appearance & clock",
+          style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp, color = InkSecondary)
         )
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -458,8 +458,8 @@ fun SettingsScreen(
       // 3. NOTIFICATIONS & REMINDERS (Grouped Inset)
       item {
         Text(
-          text = "NOTIFICATIONS & REMINDERS",
-          style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = InkSecondary)
+          text = "Notifications & reminders",
+          style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp, color = InkSecondary)
         )
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -523,7 +523,7 @@ fun SettingsScreen(
                   Column(modifier = Modifier.weight(1f)) {
                     Text(
                       text = "System notifications disabled",
-                      style = TextStyle(fontFamily = StrongFontFamily, fontSize = 13.sp, color = InkPrimary, fontWeight = FontWeight.Bold)
+                      style = TextStyle(fontFamily = StrongFontFamily, fontSize = 13.sp, color = InkPrimary, fontWeight = FontWeight.SemiBold)
                     )
                     Text(
                       text = "Tap to open Android Settings and enable alerts",
@@ -731,7 +731,7 @@ fun SettingsScreen(
                   Spacer(modifier = Modifier.height(4.dp))
                   Text(
                     text = "Tap to change time",
-                    style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, color = OklchIndigo),
+                    style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium, color = OklchIndigo),
                     modifier = Modifier.bounceClick { showSummaryTimeDialog = true }
                   )
                 }
@@ -763,8 +763,8 @@ fun SettingsScreen(
       // 4. CALENDAR PREFERENCES (Grouped Inset)
       item {
         Text(
-          text = "CALENDAR PREFERENCES",
-          style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = InkSecondary)
+          text = "Calendar preferences",
+          style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp, color = InkSecondary)
         )
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -861,8 +861,8 @@ fun SettingsScreen(
       // 5. AUTOMATION, HAPTICS & GESTURES
       item {
         Text(
-          text = "AUTOMATION & GESTURES",
-          style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = InkSecondary)
+          text = "Automation & gestures",
+          style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp, color = InkSecondary)
         )
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -933,8 +933,8 @@ fun SettingsScreen(
 
               Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                 Text(
-                  text = "ACTION ON SHAKE",
-                  style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, color = InkSecondary)
+                  text = "Action on shake",
+                  style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.sp, color = InkSecondary)
                 )
                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -957,8 +957,8 @@ fun SettingsScreen(
                 if (currentShakeAction == "START_TIMER") {
                   Spacer(modifier = Modifier.height(12.dp))
                   Text(
-                    text = "DEFAULT TIMER DURATION",
-                    style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, color = InkSecondary)
+                    text = "Default timer duration",
+                    style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.sp, color = InkSecondary)
                   )
                   Spacer(modifier = Modifier.height(8.dp))
 
@@ -985,8 +985,8 @@ fun SettingsScreen(
       // 6. DATA & PRIVACY (Backup & System Diagnostics)
       item {
         Text(
-          text = "DATA & PRIVACY",
-          style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = InkSecondary)
+          text = "Data & privacy",
+          style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp, color = InkSecondary)
         )
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -1217,7 +1217,7 @@ fun SettingsScreen(
               style = TextStyle(
                 fontFamily = SeramondeFontFamily,
                 fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = InkPrimary
               )
             )
@@ -1327,7 +1327,7 @@ fun SettingsScreen(
             ) {
               Text(
                 text = "Daily Summary Time",
-                style = TextStyle(fontFamily = StrongFontFamily, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = InkPrimary)
+                style = TextStyle(fontFamily = StrongFontFamily, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = InkPrimary)
               )
               Box(
                 modifier = Modifier
@@ -1393,7 +1393,7 @@ fun SettingsScreen(
                       text = formatTimeDisplay(preset, settings.timeFormat24Hour),
                       style = TextStyle(
                         fontSize = 13.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                         color = textCol
                       )
                     )
@@ -1444,7 +1444,7 @@ fun SettingsScreen(
       Dialog(onDismissRequest = { showLogoutDialog = false }) {
         LiquidGlassCard(modifier = Modifier.fillMaxWidth().padding(8.dp), cornerRadius = 20.dp) {
           Column(modifier = Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Sign Out?", style = TextStyle(fontFamily = StrongFontFamily, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = InkPrimary))
+            Text("Sign Out?", style = TextStyle(fontFamily = StrongFontFamily, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = InkPrimary))
             Spacer(Modifier.height(10.dp))
             Text(
               text = "Your account will be safely signed out, and local data cleared to isolate accounts. Sign back in at any time to sync with the cloud.",
@@ -1470,7 +1470,7 @@ fun SettingsScreen(
                 tint = AccentRed,
                 modifier = Modifier.weight(1f).height(48.dp)
               ) {
-                Text("Sign Out", style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(color = androidx.compose.material3.MaterialTheme.colorScheme.onErrorContainer, fontWeight = FontWeight.Bold))
+                Text("Sign Out", style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(color = androidx.compose.material3.MaterialTheme.colorScheme.onErrorContainer, fontWeight = FontWeight.Medium))
               }
             }
           }
@@ -1509,7 +1509,7 @@ fun SettingsScreen(
                 tint = AccentRed,
                 modifier = Modifier.weight(1f).height(48.dp)
               ) {
-                Text("Delete", style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(color = androidx.compose.material3.MaterialTheme.colorScheme.onErrorContainer, fontWeight = FontWeight.Bold))
+                Text("Delete", style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(color = androidx.compose.material3.MaterialTheme.colorScheme.onErrorContainer, fontWeight = FontWeight.Medium))
               }
             }
           }

@@ -354,7 +354,7 @@ fun TaskDetailEditScreen(
                 style = TextStyle(
                   fontFamily = StrongFontFamily,
                   fontSize = 15.sp,
-                  fontWeight = FontWeight.Bold,
+                  fontWeight = FontWeight.Medium,
                   color = scheme.onPrimary
                 )
               )
@@ -369,11 +369,11 @@ fun TaskDetailEditScreen(
       item {
         val scheme = androidx.compose.material3.MaterialTheme.colorScheme
         Text(
-          text = "TASK DETAILS & NOTES",
+          text = "Task details & notes",
           style = TextStyle(
             fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.sp,
             color = InkSecondary
           )
         )
@@ -512,11 +512,11 @@ fun TaskDetailEditScreen(
       // COLOR TAG
       item {
         Text(
-          text = "COLOR TAG",
+          text = "Color tag",
           style = TextStyle(
             fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.sp,
             color = InkSecondary
           )
         )
@@ -539,11 +539,11 @@ fun TaskDetailEditScreen(
           verticalAlignment = Alignment.CenterVertically
         ) {
           Text(
-            text = "CATEGORY",
+            text = "Category",
             style = TextStyle(
               fontSize = 11.sp,
-              fontWeight = FontWeight.Bold,
-              letterSpacing = 1.sp,
+              fontWeight = FontWeight.SemiBold,
+              letterSpacing = 0.sp,
               color = InkSecondary
             )
           )
@@ -610,7 +610,7 @@ fun TaskDetailEditScreen(
                     text = cat,
                     style = TextStyle(
                       fontSize = 14.sp,
-                      fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                      fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                       color = textCol
                     )
                   )
@@ -645,11 +645,11 @@ fun TaskDetailEditScreen(
           // Priority
           Column(modifier = Modifier.fillMaxWidth()) {
             Text(
-              text = "PRIORITY",
+              text = "Priority",
               style = TextStyle(
                 fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.sp,
                 color = InkSecondary
               )
             )
@@ -700,11 +700,11 @@ fun TaskDetailEditScreen(
           // Repeat Rule: None, Daily, Weekly, Monthly
           Column(modifier = Modifier.fillMaxWidth()) {
             Text(
-              text = "REPEAT",
+              text = "Repeat",
               style = TextStyle(
                 fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.sp,
                 color = InkSecondary
               )
             )
@@ -765,11 +765,11 @@ fun TaskDetailEditScreen(
           verticalAlignment = Alignment.CenterVertically
         ) {
           Text(
-            text = "DUE DATE & TIME",
+            text = "Due date & time",
             style = TextStyle(
               fontSize = 11.sp,
-              fontWeight = FontWeight.Bold,
-              letterSpacing = 1.sp,
+              fontWeight = FontWeight.SemiBold,
+              letterSpacing = 0.sp,
               color = InkSecondary
             )
           )
@@ -800,7 +800,7 @@ fun TaskDetailEditScreen(
               text = "${formatTimeDisplay(dueTime, settings.timeFormat24Hour)}  Edit",
               style = TextStyle(
                 fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Medium,
                 color = AccentTerracotta
               )
             )
@@ -830,7 +830,7 @@ fun TaskDetailEditScreen(
                   style = TextStyle(
                     fontFamily = StrongFontFamily,
                     fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = InkPrimary
                   )
                 )
@@ -851,7 +851,7 @@ fun TaskDetailEditScreen(
                 ) {
                   Text(
                     text = "Today",
-                    style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, color = InkPrimary)
+                    style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium, color = InkPrimary)
                   )
                 }
               }
@@ -903,7 +903,7 @@ fun TaskDetailEditScreen(
                   text = dayLabel,
                   style = TextStyle(
                     fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Medium,
                     color = InkSecondary,
                     textAlign = TextAlign.Center
                   ),
@@ -970,7 +970,7 @@ fun TaskDetailEditScreen(
                       text = cellDate.dayOfMonth.toString(),
                       style = TextStyle(
                         fontSize = 13.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                         color = if (!isCurrentMonth) InkMuted else if (isSelected) AccentTerracotta else InkPrimary
                       )
                     )
@@ -1016,7 +1016,7 @@ fun TaskDetailEditScreen(
                     Text(
                       text = quickLabel,
                       style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = if (isQuickSelected) FontWeight.Bold else FontWeight.Medium
+                        fontWeight = if (isQuickSelected) FontWeight.SemiBold else FontWeight.Medium
                       ),
                       maxLines = 1
                     )
@@ -1111,7 +1111,7 @@ fun TaskDetailEditScreen(
                       Text(
                         text = label,
                         style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
-                          fontWeight = if (isOptSelected) FontWeight.Bold else FontWeight.Medium,
+                          fontWeight = if (isOptSelected) FontWeight.SemiBold else FontWeight.Medium,
                           color = if (isOptSelected) scheme.onPrimary else scheme.onSurface
                         )
                       )
@@ -1135,11 +1135,11 @@ fun TaskDetailEditScreen(
           verticalAlignment = Alignment.CenterVertically
         ) {
           Text(
-            text = "SUBTASKS",
+            text = "Subtasks",
             style = TextStyle(
               fontSize = 11.sp,
-              fontWeight = FontWeight.Bold,
-              letterSpacing = 1.sp,
+              fontWeight = FontWeight.SemiBold,
+              letterSpacing = 0.sp,
               color = InkSecondary
             )
           )
@@ -1283,7 +1283,7 @@ fun TaskDetailEditScreen(
                 text = "Delete Task",
                 style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(
                   fontSize = 15.sp,
-                  fontWeight = FontWeight.Bold,
+                  fontWeight = FontWeight.Medium,
                   color = scheme.onErrorContainer
                 )
               )
@@ -1327,7 +1327,7 @@ fun TaskDetailEditScreen(
               style = TextStyle(
                 fontFamily = StrongFontFamily,
                 fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = AccentRed
               )
             )
@@ -1380,7 +1380,7 @@ fun TaskDetailEditScreen(
                   text = "Discard",
                   style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(
                     color = androidx.compose.material3.MaterialTheme.colorScheme.onErrorContainer,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Medium
                   )
                 )
               }

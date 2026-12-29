@@ -88,15 +88,15 @@ export function CallbackPage() {
         const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
         if (isMobile) {
           let secondsLeft = 3;
-          setCountdownText(`Launching TDlxHT App in ${secondsLeft}s...`);
+          setCountdownText(`Launching TDlxHT app in ${secondsLeft}s…`);
           timerId = window.setInterval(() => {
             secondsLeft -= 1;
             if (secondsLeft <= 0) {
               if (timerId !== null) window.clearInterval(timerId);
-              setCountdownText('Opening TDlxHT App...');
+              setCountdownText('Opening TDlxHT app…');
               window.location.href = targetDeepLink;
             } else {
-              setCountdownText(`Launching TDlxHT App in ${secondsLeft}s...`);
+              setCountdownText(`Launching TDlxHT app in ${secondsLeft}s…`);
             }
           }, 1000);
         }
@@ -132,7 +132,7 @@ export function CallbackPage() {
     try {
       const { error } = await supabase.auth.updateUser({ password: p1 });
       if (error) throw error;
-      setRecoveryMsg({ text: 'Password updated successfully! Launching TDlxHT app...', isError: false });
+      setRecoveryMsg({ text: 'Password updated. Opening TDlxHT app…', isError: false });
       toast('Password updated');
       window.setTimeout(() => {
         window.location.href = `${APP_SCHEME}://login`;
@@ -147,8 +147,8 @@ export function CallbackPage() {
     <SiteShell currentPage="callback">
       <div className="mx-auto flex w-full max-w-lg flex-col items-center px-4 py-12 sm:py-16">
         <div className="mb-4 text-center">
-          <span className="font-mono-num text-xs tracking-wider text-[var(--accent)] uppercase">
-            Auth Gateway · v{release.version}
+          <span className="font-mono-num text-xs font-medium text-[var(--accent)]">
+            Auth gateway · v{release.version}
           </span>
         </div>
 
@@ -156,7 +156,7 @@ export function CallbackPage() {
           {view === 'loading' && (
             <div className="py-6 text-center">
               <Loader2 className="mx-auto mb-4 size-10 animate-spin text-[var(--accent)]" />
-              <h1 className="font-serif-display m-0 text-2xl font-medium">Verifying Email Link...</h1>
+              <h1 className="font-serif-display m-0 text-2xl font-medium">Verifying email link…</h1>
               <p className="mt-2 mb-0 text-sm text-[var(--ink-secondary)]">
                 Connecting to Supabase Cloud and securing your authentication session.
               </p>
@@ -179,7 +179,7 @@ export function CallbackPage() {
                   asChild
                   material="tinted"
                   size="lg"
-                  className="w-full bg-[#b84a27] text-white dark:bg-[#d9724e] dark:text-[#141210]"
+                  className="w-full"
                   icon={<ExternalLink />}
                   iconPosition="end"
                 >
@@ -261,9 +261,9 @@ export function CallbackPage() {
                   material="tinted"
                   size="lg"
                   disabled={savingPassword}
-                  className="mt-2 w-full bg-[#b84a27] text-white dark:bg-[#d9724e] dark:text-[#141210]"
+                  className="mt-2 w-full"
                 >
-                  {savingPassword ? 'Updating Password...' : 'Save Password & Launch App'}
+                  {savingPassword ? 'Updating password…' : 'Save password & launch app'}
                 </GlassButton>
               </form>
             </div>
@@ -278,13 +278,8 @@ export function CallbackPage() {
               <p className="mt-2 mb-6 text-sm text-[var(--ink-secondary)]">{errorMsg}</p>
 
               <div className="flex flex-col gap-3">
-                <GlassButton
-                  asChild
-                  material="tinted"
-                  size="lg"
-                  className="w-full bg-[#b84a27] text-white dark:bg-[#d9724e] dark:text-[#141210]"
-                >
-                  <a href="/auth">Go to Sign In</a>
+                <GlassButton asChild material="tinted" size="lg" className="w-full">
+                  <a href="/auth">Go to sign in</a>
                 </GlassButton>
                 <GlassButton asChild size="lg" className="w-full">
                   <a href={`${APP_SCHEME}://home`}>Open TDlxHT App</a>

@@ -251,7 +251,7 @@ fun HomeScreen(
                 style = TextStyle(
                   fontFamily = StrongFontFamily,
                   fontSize = 32.sp,
-                  fontWeight = FontWeight.Bold,
+                  fontWeight = FontWeight.SemiBold,
                   color = InkPrimary
                 )
               )
@@ -364,12 +364,12 @@ fun HomeScreen(
           ) {
             Column(modifier = Modifier.fillMaxWidth()) {
               Text(
-                text = "DASHBOARD LAYOUT",
+                text = "Dashboard layout",
                 style = TextStyle(
                   fontFamily = StrongFontFamily,
                   fontSize = 11.sp,
-                  fontWeight = FontWeight.Bold,
-                  letterSpacing = 1.sp,
+                  fontWeight = FontWeight.SemiBold,
+                  letterSpacing = 0.sp,
                   color = InkPrimary
                 )
               )
@@ -547,7 +547,7 @@ fun HomeScreen(
                   style = TextStyle(
                     fontFamily = StrongFontFamily,
                     fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = if (isVisible) InkPrimary else InkSecondary
                   )
                 )
@@ -667,7 +667,7 @@ fun HomeScreen(
                   tint = InkPrimary,
                   modifier = Modifier.size(16.dp)
                 )
-                Text("Save", style = TextStyle(fontFamily = StrongFontFamily, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = InkPrimary))
+                Text("Save", style = TextStyle(fontFamily = StrongFontFamily, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = InkPrimary))
               }
             }
           }
@@ -723,7 +723,7 @@ fun HomeScreen(
                       Text(
                         text = "$progressPercent%",
                         style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(
-                          fontWeight = FontWeight.Bold,
+                          fontWeight = FontWeight.Medium,
                           fontFeatureSettings = "tnum"
                         ),
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -758,12 +758,12 @@ fun HomeScreen(
       if (selectedTab == 0 || selectedTab == 2) {
         item {
           Text(
-            text = "TASKS",
+            text = "Tasks",
             style = TextStyle(
               fontFamily = StrongFontFamily,
               fontSize = 11.sp,
-              fontWeight = FontWeight.Bold,
-              letterSpacing = 1.5.sp,
+              fontWeight = FontWeight.SemiBold,
+              letterSpacing = 0.sp,
               color = InkSecondary
             ),
             modifier = Modifier
@@ -857,12 +857,12 @@ fun HomeScreen(
       if (selectedTab == 0 || selectedTab == 1) {
         item {
           Text(
-            text = "HABITS",
+            text = "Habits",
             style = TextStyle(
               fontFamily = StrongFontFamily,
               fontSize = 11.sp,
-              fontWeight = FontWeight.Bold,
-              letterSpacing = 1.5.sp,
+              fontWeight = FontWeight.SemiBold,
+              letterSpacing = 0.sp,
               color = InkSecondary
             ),
             modifier = Modifier
@@ -919,17 +919,17 @@ fun HomeScreen(
             verticalAlignment = Alignment.CenterVertically
           ) {
             Text(
-              text = "TIME BLOCKS",
+              text = "Time blocks",
               style = TextStyle(
                 fontFamily = StrongFontFamily,
                 fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.sp,
                 color = InkSecondary
               )
             )
             Text(
-              text = "${scheduledTasks.size} Scheduled",
+              text = "${scheduledTasks.size} scheduled",
               style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium, color = InkSecondary)
             )
           }
@@ -964,7 +964,7 @@ fun HomeScreen(
                     Text(
                       text = com.example.ui.screens.calendar.formatTimeDisplay(task.dueTime, settings.timeFormat24Hour),
                       style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Medium,
                         fontFeatureSettings = "tnum"
                       ),
                       modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -1144,7 +1144,7 @@ fun TaskItemCard(
               Text(
                 text = "$subtasksDone/$subtasksCount",
                 style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
-                  fontWeight = FontWeight.Bold,
+                  fontWeight = FontWeight.Medium,
                   color = scheme.primary
                 )
               )
@@ -1403,7 +1403,7 @@ fun HabitGridCard(
         if (streakDays > 0) {
           Text(
             text = "${streakDays}d",
-            style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = InkSecondary)
+            style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium, color = InkSecondary)
           )
         } else {
           Spacer(Modifier.size(1.dp))
@@ -1445,7 +1445,7 @@ fun HabitGridCard(
                 text = "+$currentSessions/${habit.targetValue.toInt()}",
                 style = TextStyle(
                   fontSize = 11.sp,
-                  fontWeight = FontWeight.Bold,
+                  fontWeight = FontWeight.Medium,
                   color = InkPrimary
                 )
               )
@@ -1559,7 +1559,7 @@ fun HabitItemCard(
                 Text(
                   text = "${streakDays}d",
                   style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Medium
                   ),
                   modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                 )
@@ -1673,7 +1673,7 @@ fun HabitItemCard(
               Text(
                 text = "$currentSessions/${habit.targetValue.toInt()} Done",
                 style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(
-                  fontWeight = FontWeight.Bold
+                  fontWeight = FontWeight.Medium
                 )
               )
             }

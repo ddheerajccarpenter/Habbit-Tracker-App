@@ -84,7 +84,7 @@ export function DeleteAccountPage() {
           <div className="mt-7 space-y-6">
             <section>
               <h2 className="font-serif-display m-0 mb-2 text-xl font-medium">Option 1: Instant In-App Deletion</h2>
-              <div className="rounded-2xl border border-black/10 bg-black/[0.04] p-4 dark:border-white/10 dark:bg-white/[0.04]">
+              <div className="rounded-2xl border border-[var(--hairline)] bg-[var(--surface-low)] p-4">
                 <ol className="m-0 list-decimal space-y-1.5 pl-5 text-sm text-[var(--ink-secondary)]">
                   <li>Open <strong>TDLxHT</strong> on your Android device.</li>
                   <li>Tap <strong>Settings</strong> in the bottom navigation bar.</li>
@@ -114,7 +114,7 @@ export function DeleteAccountPage() {
                   </div>
                 </div>
               ) : checking ? (
-                <p className="text-sm text-[var(--ink-secondary)]">Checking active session...</p>
+                <p className="text-sm text-[var(--ink-secondary)]">Checking active session…</p>
               ) : user ? (
                 <div className="space-y-4 rounded-2xl border border-red-500/25 bg-red-500/[0.06] p-5">
                   <p className="m-0 text-sm">
@@ -123,19 +123,19 @@ export function DeleteAccountPage() {
                   </p>
                   <GlassSlideToConfirm
                     key={slideKey}
-                    pendingLabel="Preparing..."
-                    successLabel="Confirming Deletion"
+                    pendingLabel="Preparing…"
+                    successLabel="Confirming deletion"
                     fillClassName="bg-red-600 text-white"
                     onConfirm={() => {
                       setConfirmOpen(true);
                     }}
                     className="w-full"
                   >
-                    Slide to Delete Account
+                    Slide to delete account
                   </GlassSlideToConfirm>
                 </div>
               ) : (
-                <div className="space-y-4 rounded-2xl border border-black/10 bg-black/[0.04] p-5 dark:border-white/10 dark:bg-white/[0.04]">
+                <div className="space-y-4 rounded-2xl border border-[var(--hairline)] bg-[var(--surface-low)] p-5">
                   <p className="m-0 text-sm text-[var(--ink-secondary)]">
                     Sign in with your TDlxHT cloud account to verify ownership and purge your credentials and synced
                     data immediately from this page.
@@ -144,11 +144,10 @@ export function DeleteAccountPage() {
                     asChild
                     material="tinted"
                     size="lg"
-                    className="bg-[#b84a27] text-white dark:bg-[#d9724e] dark:text-[#141210]"
                     icon={<LogIn />}
                     iconPosition="start"
                   >
-                    <a href="/auth">Sign In to Delete Account</a>
+                    <a href="/auth">Sign in to delete account</a>
                   </GlassButton>
                 </div>
               )}
@@ -194,7 +193,7 @@ export function DeleteAccountPage() {
               iconPosition="start"
               onClick={executeAccountDeletion}
             >
-              {deleting ? 'Deleting...' : 'Delete Forever'}
+              {deleting ? 'Deleting…' : 'Delete forever'}
             </GlassButton>
           </GlassDialogFooter>
         </GlassDialogContent>

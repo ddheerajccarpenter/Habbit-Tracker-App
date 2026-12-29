@@ -1,233 +1,188 @@
-import { useState, type CSSProperties } from 'react';
-import { Play } from 'lucide-react';
-import { GlassButton, GlassCard, GlassTabs } from '@/components/liquid-glass';
+import { useState } from 'react';
+import { CalendarDays, CheckSquare, Home, Minus, Play, Plus, Timer } from 'lucide-react';
+import {
+  GlassButton,
+  GlassCard,
+  GlassCounter,
+  GlassTabs,
+  setGlassTempo,
+  useGlassTempo,
+  type GlassTempo,
+} from '@/components/liquid-glass';
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider';
-import { Switch } from '@/components/liquid-glass/controls/Switch';
-import { useTheme } from '@/lib/theme';
+import { GlassTabBar } from '@/components/liquid-glass/glass-tab-bar';
 
-type SurfaceDemo = 'liquid' | 'frosted' | 'hybrid' | 'clear';
-
-const MARQUEE_COLOURS = ['#0a84ff', '#b84a27', '#30d158', '#ff375f', '#ffd60a', '#58b4e8'];
-
-const FADE_MASK: CSSProperties = {
-  maskImage: `url("data:image/svg+xml,${encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 1" preserveAspectRatio="none"><linearGradient id="f"><stop offset="0" stop-opacity="0"/><stop offset=".12"/><stop offset=".88"/><stop offset="1" stop-opacity="0"/></linearGradient><rect width="100" height="1" fill="url(#f)"/></svg>',
-  )}")`,
-  WebkitMaskImage: `url("data:image/svg+xml,${encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 1" preserveAspectRatio="none"><linearGradient id="f"><stop offset="0" stop-opacity="0"/><stop offset=".12"/><stop offset=".88"/><stop offset="1" stop-opacity="0"/></linearGradient><rect width="100" height="1" fill="url(#f)"/></svg>',
-  )}")`,
-  maskSize: '100% 100%',
-  WebkitMaskSize: '100% 100%',
-  maskRepeat: 'no-repeat',
-  WebkitMaskRepeat: 'no-repeat',
-};
-
-function MarqueeRow({ shift, seconds, reverse = false }: { shift: number; seconds: number; reverse?: boolean }) {
-  const pills = [...MARQUEE_COLOURS, ...MARQUEE_COLOURS].map((_, i) => MARQUEE_COLOURS[(i + shift) % MARQUEE_COLOURS.length]);
-  return (
-    <div
-      data-glass-marquee
-      className="flex w-max"
-      style={{ '--glass-marquee-duration': `${seconds}s`, animationDirection: reverse ? 'reverse' : undefined } as CSSProperties}
-    >
-      {[0, 1].map((half) => (
-        <div key={half} className="flex gap-2.5 pr-2.5">
-          {pills.map((colour, i) => (
-            <span key={i} className="h-9 w-20 shrink-0 rounded-full" style={{ background: colour }} />
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
+type DockDemoTab = 'home' | 'tasks' | 'calendar' | 'focus';
 
 export function OpticsAndBackLabSection() {
-  const { isDark } = useTheme();
-  const [surface, setSurface] = useState<SurfaceDemo>('liquid');
-  const [intensity, setIntensity] = useState(6);
-  const [enableFrost, setEnableFrost] = useState(true);
-  const [enableRim, setEnableRim] = useState(true);
-  const [enableLens, setEnableLens] = useState(true);
+  const tempo = useGlassTempo();
+  const [dockTab, setDockTab] = useState<DockDemoTab>('home');
+  const [count, setCount] = useState(42);
   const [backProgress, setBackProgress] = useState(0);
 
   const frac = backProgress / 100;
-  const accentColor = isDark ? '#d9724e' : '#b84a27';
 
-  const cardSurfaceProp = surface === 'liquid' ? 'liquid' : surface;
-  const blurAmount = enableFrost ? (surface === 'clear' ? 0 : Number((intensity * 0.9).toFixed(1))) : 0;
-  const tintAmount = surface === 'clear' ? 0 : enableFrost ? Number((0.18 + intensity * 0.055).toFixed(2)) : 0.08;
-
-  const opticsOverride =
-    surface === 'liquid'
-      ? {
-          refraction: enableLens ? Number((0.6 + intensity * 0.14).toFixed(2)) : 0,
-          dispersion: enableLens ? Number((0.08 + intensity * 0.035).toFixed(2)) : 0,
-          magnify: enableLens ? 0.12 : 0,
-          light: enableRim ? 1 : 0,
-          rim: enableRim ? 1.2 : 0,
-          fresnel: enableRim ? 1.15 : 0,
-          borderAlpha: enableRim ? 0.42 : 0,
-          frostMix: enableFrost ? 1 : 0,
-        }
-      : undefined;
+  const handleTempoChange = (next: GlassTempo) => {
+    setGlassTempo(next);
+  };
 
   return (
     <section id="physics" className="border-t border-[var(--hairline)] px-4 py-16">
       <div className="mx-auto w-full max-w-[1160px]">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-5">
           <div>
-            <span className="font-mono-num mb-1.5 block text-xs tracking-wide text-[var(--accent)]">04 · ENGINEERING OPTICS</span>
+            <span className="font-mono-num mb-1.5 block text-xs font-medium text-[var(--accent)]">04 · Motion lab</span>
             <h2 className="font-serif-display m-0 text-3xl font-medium tracking-tight sm:text-4xl">
-              WebGL2 Liquid Glass &amp; Predictive Back.
+              Spring physics and predictive back
             </h2>
           </div>
           <p className="m-0 max-w-md text-sm text-[var(--ink-secondary)]">
-            Tune live WebGL2 refraction, frost, and specular rim parameters, or scrub Android Predictive Back stack
-            translation with rolling spring counters.
+            Every surface is opaque Material Design 3 with tactile iOS-style press response, drag-release spring settle,
+            and live predictive back translation.
           </p>
         </div>
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          {/* Left: Real WebGL2 Liquid Glass Lab */}
-          <GlassCard className="flex flex-col justify-between p-6 sm:p-7">
+          {/* Left: Opaque Motion & Tactile Dock Lab */}
+          <GlassCard className="flex flex-col justify-between gap-6 p-6 sm:p-7">
             <div>
-              <span className="font-mono-num text-xs tracking-wide text-[var(--accent)] uppercase">WebGL2 Optical Engine</span>
-              <h3 className="font-serif-display mt-1.5 mb-3 text-2xl font-medium">Surface, Refraction &amp; Specular Rim</h3>
+              <span className="font-mono-num text-xs font-medium text-[var(--accent)]">Tactile dock &amp; tempo</span>
+              <h3 className="font-serif-display mt-1.5 mb-2 text-2xl font-medium">Rubber-dock pill and spring press</h3>
+              <p className="mb-5 text-sm text-[var(--ink-secondary)]">
+                Drag across the capsule below to feel the 0.85 drag-release settle, or switch tempo to tighten menu and
+                transition timing to 180 ms open / 120 ms close.
+              </p>
 
-              <div className="mb-4">
-                <GlassTabs<SurfaceDemo>
-                  aria-label="Glass Surface Mode"
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <span className="block text-xs font-medium text-[var(--ink-muted)]">Interface tempo</span>
+                  <span className="font-mono-num text-xs text-[var(--ink-secondary)]">
+                    {tempo === 'quick' ? '180 ms open · 120 ms close' : '220 ms open · 150 ms close'}
+                  </span>
+                </div>
+                <GlassTabs<GlassTempo>
+                  aria-label="Interface motion tempo"
                   size="sm"
-                  value={surface}
-                  onValueChange={setSurface}
+                  value={tempo}
+                  onValueChange={handleTempoChange}
                   options={[
-                    { value: 'liquid', label: 'Liquid' },
-                    { value: 'hybrid', label: 'Hybrid' },
-                    { value: 'frosted', label: 'Frosted' },
-                    { value: 'clear', label: 'Clear' },
+                    { value: 'default', label: 'Default' },
+                    { value: 'quick', label: 'Quick' },
                   ]}
                 />
               </div>
 
-              <div className="mb-4">
-                <RangeSlider
-                  label="Glass Intensity"
-                  value={intensity}
-                  onChange={setIntensity}
-                  min={1}
-                  max={10}
-                  step={1}
-                  size="md"
-                  color={accentColor}
-                  startIcon="moon"
-                  endIcon="sun"
-                />
-              </div>
-
-              <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <Switch
-                  label="Frost Blur"
-                  checked={enableFrost}
-                  onChange={setEnableFrost}
-                  size="sm"
-                  color={accentColor}
-                />
-                <Switch
-                  label="Specular Rim"
-                  checked={enableRim}
-                  onChange={setEnableRim}
-                  size="sm"
-                  color={accentColor}
-                />
-                <Switch
-                  label="Lens Bend"
-                  checked={enableLens}
-                  onChange={setEnableLens}
-                  size="sm"
-                  color={accentColor}
-                />
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--hairline)] bg-[var(--surface-low)] px-4 py-3">
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-medium text-[var(--ink-secondary)]">Streak counter</span>
+                  <strong className="font-mono-num text-2xl font-semibold text-[var(--ink)]">
+                    <GlassCounter value={count} follow />
+                  </strong>
+                </div>
+                <div className="flex items-center gap-2">
+                  <GlassButton
+                    size="sm"
+                    className="!size-8 !px-0"
+                    aria-label="Decrement counter"
+                    onClick={() => setCount((c) => Math.max(0, c - 1))}
+                  >
+                    <Minus className="size-3.5" strokeWidth={2} />
+                  </GlassButton>
+                  <GlassButton
+                    size="sm"
+                    className="!size-8 !px-0"
+                    aria-label="Increment counter"
+                    onClick={() => setCount((c) => c + 1)}
+                  >
+                    <Plus className="size-3.5" strokeWidth={2} />
+                  </GlassButton>
+                  <GlassButton size="sm" material="tinted" onClick={() => setCount((c) => c + 7)}>
+                    Press (+7)
+                  </GlassButton>
+                </div>
               </div>
             </div>
 
-            <div className="relative isolate flex h-44 items-center justify-center overflow-hidden rounded-2xl border border-black/15 bg-[#1a222d] dark:border-white/15">
-              <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex flex-col justify-center gap-3 overflow-hidden" style={FADE_MASK}>
-                <MarqueeRow shift={0} seconds={28} />
-                <MarqueeRow shift={3} seconds={34} reverse />
-              </div>
-
-              <GlassCard
-                key={surface}
-                live
-                surface={cardSurfaceProp}
-                blur={surface === 'liquid' ? blurAmount : undefined}
-                tint={surface === 'liquid' ? tintAmount : undefined}
-                tintAmount={surface === 'frosted' ? (enableFrost ? intensity / 10 : 'clear') : undefined}
-                optics={opticsOverride}
-                className="flex flex-col items-center justify-center px-6 py-4 text-center"
-              >
-                <strong className="block text-sm font-semibold">LiquidGlassSurface</strong>
-                <span className="font-mono-num mt-0.5 text-[11px] opacity-80">
-                  {surface} · intensity {intensity}/10
-                </span>
-              </GlassCard>
+            <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-[var(--hairline)] bg-[var(--surface-container)] p-5">
+              <GlassTabBar<DockDemoTab>
+                aria-label="Dock physics demo"
+                value={dockTab}
+                onValueChange={setDockTab}
+                style={{ width: '100%' }}
+                items={[
+                  { value: 'home', label: 'Home', icon: <Home strokeWidth={1.75} /> },
+                  { value: 'tasks', label: 'Tasks', icon: <CheckSquare strokeWidth={1.75} /> },
+                  { value: 'calendar', label: 'Plan', icon: <CalendarDays strokeWidth={1.75} /> },
+                  { value: 'focus', label: 'Focus', icon: <Timer strokeWidth={1.75} /> },
+                ]}
+              />
+              <span className="text-xs text-[var(--ink-muted)]">Hold and slide between items, or tap for damped switching</span>
             </div>
           </GlassCard>
 
           {/* Right: Android Predictive Back Simulator */}
-          <GlassCard className="flex flex-col justify-between p-6 sm:p-7">
+          <GlassCard className="flex flex-col justify-between gap-6 p-6 sm:p-7">
             <div>
-              <span className="font-mono-num text-xs tracking-wide text-[var(--accent)] uppercase">Android Predictive Back (API 33+)</span>
-              <h3 className="font-serif-display mt-1.5 mb-2 text-2xl font-medium">Zero-Flash Stack Translation</h3>
+              <span className="font-mono-num text-xs font-medium text-[var(--accent)]">Android predictive back (API 33+)</span>
+              <h3 className="font-serif-display mt-1.5 mb-2 text-2xl font-medium">Zero-flash stack translation</h3>
               <p className="mb-5 text-sm text-[var(--ink-secondary)]">
-                <code className="rounded bg-black/8 px-1.5 py-0.5 font-mono-num text-xs dark:bg-white/10">PredictiveNavigationHost</code>{' '}
+                <code className="rounded bg-[var(--surface-container)] px-1.5 py-0.5 font-mono-num text-xs">
+                  PredictiveNavigationHost
+                </code>{' '}
                 drives horizontal translation from live{' '}
-                <code className="rounded bg-black/8 px-1.5 py-0.5 font-mono-num text-xs dark:bg-white/10">BackEventCompat</code>{' '}
+                <code className="rounded bg-[var(--surface-container)] px-1.5 py-0.5 font-mono-num text-xs">
+                  BackEventCompat
+                </code>{' '}
                 progress while preserving underlying Compose state.
               </p>
 
               <div className="mb-4">
                 <RangeSlider
-                  label="Swipe-Back Progress (%)"
+                  label="Swipe-back progress (%)"
                   value={backProgress}
                   onChange={setBackProgress}
                   min={0}
                   max={100}
                   step={1}
                   size="md"
-                  color={accentColor}
                 />
               </div>
 
-              <div className="mb-4 flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2">
                 <GlassButton
                   size="sm"
                   icon={<Play />}
                   iconPosition="start"
                   onClick={() => setBackProgress((prev) => (prev >= 50 ? 0 : 78))}
                 >
-                  {backProgress >= 50 ? 'Reset Stack' : 'Preview 78% Swipe'}
+                  {backProgress >= 50 ? 'Reset stack' : 'Preview 78% swipe'}
                 </GlassButton>
               </div>
             </div>
 
-            <div className="relative h-44 overflow-hidden rounded-2xl border border-black/15 bg-black/[0.04] p-3 dark:border-white/15 dark:bg-white/[0.04]">
-              <div className="flex h-full flex-col justify-center rounded-xl border border-dashed border-[var(--hairline)] px-4">
-                <span className="font-mono-num text-[11px] text-[var(--accent)]">UNDERLYING STACK</span>
-                <strong className="mt-0.5 text-sm">Today Dashboard</strong>
+            <div className="relative h-44 overflow-hidden rounded-2xl border border-[var(--hairline)] bg-[var(--surface-container)] p-3">
+              <div className="flex h-full flex-col justify-center rounded-xl border border-dashed border-[var(--hairline)] bg-[var(--surface-low)] px-4">
+                <span className="font-mono-num text-xs font-medium text-[var(--accent)]">Underlying stack</span>
+                <strong className="mt-0.5 text-sm font-semibold">Today dashboard</strong>
                 <small className="text-xs text-[var(--ink-secondary)]">Live Compose state preserved underneath</small>
               </div>
 
               <div
-                className="absolute inset-3 transition-transform duration-150 ease-out"
+                className="absolute inset-3 transition-[transform,opacity] duration-150 ease-out motion-reduce:transition-[opacity]"
                 style={{
                   transform: `translate3d(${frac * 64}%, 0, 0) scale(${1 - frac * 0.08})`,
-                  opacity: Math.max(0.28, 1 - frac * 0.55),
+                  opacity: Math.max(0.32, 1 - frac * 0.52),
                 }}
               >
-                <GlassCard className="flex h-full flex-col justify-center px-4" style={{ borderRadius: `${14 + frac * 18}px` }}>
-                  <span className="font-mono-num text-[11px] text-[var(--accent)]">ACTIVE SCREEN</span>
-                  <strong className="mt-0.5 text-sm">Settings &amp; Diagnostics</strong>
-                  <small className="text-xs text-[var(--ink-secondary)]">Translates 1:1 with swipe gesture ({backProgress}%)</small>
+                <GlassCard
+                  className="flex h-full flex-col justify-center bg-[var(--surface)] px-4 shadow-[0_8px_20px_rgba(33,24,19,0.1)] dark:shadow-[0_8px_20px_rgba(0,0,0,0.4)]"
+                  style={{ borderRadius: `${14 + frac * 14}px` }}
+                >
+                  <span className="font-mono-num text-xs font-medium text-[var(--accent)]">Active screen</span>
+                  <strong className="mt-0.5 text-sm font-semibold">Settings &amp; diagnostics</strong>
+                  <small className="font-mono-num text-xs text-[var(--ink-secondary)]">
+                    Translates 1:1 with swipe gesture ({backProgress}%)
+                  </small>
                 </GlassCard>
               </div>
             </div>
