@@ -16,8 +16,11 @@ import com.example.ui.components.GlassJellySlider
 import com.example.ui.motion.AppleMotionSpecs
 import com.example.ui.motion.AppleOdometerText
 import com.example.ui.theme.StrongFontFamily
-import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
+import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import com.example.ui.components.InteractionLevel
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.background
@@ -103,6 +106,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HabitDetailEditScreen(
   viewModel: MainViewModel,
@@ -268,8 +272,11 @@ fun HabitDetailEditScreen(
             }
           },
           rightContent = {
+            val scheme = androidx.compose.material3.MaterialTheme.colorScheme
             LiquidGlassButton(
               variant = LiquidGlassVariant.Prominent,
+              tint = scheme.primary,
+              shape = RoundedCornerShape(percent = 50),
               onClick = {
                 if (isSaving) return@LiquidGlassButton
                 if (name.isBlank()) {
@@ -327,7 +334,7 @@ fun HabitDetailEditScreen(
                   fontFamily = StrongFontFamily,
                   fontSize = 15.sp,
                   fontWeight = FontWeight.Bold,
-                  color = InkPrimary
+                  color = scheme.onPrimary
                 )
               )
             }
@@ -337,10 +344,11 @@ fun HabitDetailEditScreen(
         Spacer(modifier = Modifier.height(14.dp))
       }
 
-      // HABIT DETAILS
+      // HABIT DETAILS (Organized rounded card with labeled Notes block)
       item {
+        val scheme = androidx.compose.material3.MaterialTheme.colorScheme
         Text(
-          text = "HABIT DETAILS",
+          text = "HABIT DETAILS & NOTES",
           style = TextStyle(
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
@@ -350,39 +358,71 @@ fun HabitDetailEditScreen(
         )
         Spacer(modifier = Modifier.height(8.dp))
 
-        GlassInput(
-          value = name,
-          onValueChange = {
-            name = it
-            if (it.isNotBlank()) nameError = null
-          },
-          placeholder = "Habit name (e.g. Daily Reading)",
-          textStyle = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = InkPrimary),
-          modifier = Modifier.fillMaxWidth()
-        )
+        LiquidGlassCard(
+          modifier = Modifier.fillMaxWidth(),
+          cornerRadius = 20.dp,
+          borderWidth = 1.dp
+        ) {
+          Column(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(14.dp)
+          ) {
+            Text(
+              text = "Habit Name",
+              style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(
+                fontWeight = FontWeight.SemiBold,
+                color = scheme.onSurfaceVariant
+              )
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            GlassInput(
+              value = name,
+              onValueChange = {
+                name = it
+                if (it.isNotBlank()) nameError = null
+              },
+              placeholder = "Habit name (e.g. Daily Reading)",
+              textStyle = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = InkPrimary),
+              modifier = Modifier.fillMaxWidth()
+            )
 
-        if (nameError != null) {
-          Spacer(modifier = Modifier.height(4.dp))
-          Text(
-            text = nameError!!,
-            style = androidx.compose.material3.MaterialTheme.typography.bodySmall.copy(
-              color = androidx.compose.material3.MaterialTheme.colorScheme.error,
-              fontWeight = FontWeight.Medium
-            ),
-            modifier = Modifier.padding(start = 4.dp)
-          )
+            if (nameError != null) {
+              Spacer(modifier = Modifier.height(4.dp))
+              Text(
+                text = nameError!!,
+                style = androidx.compose.material3.MaterialTheme.typography.bodySmall.copy(
+                  color = scheme.error,
+                  fontWeight = FontWeight.Medium
+                ),
+                modifier = Modifier.padding(start = 4.dp)
+              )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Text(
+              text = "Notes & Motivation",
+              style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(
+                fontWeight = FontWeight.SemiBold,
+                color = scheme.onSurfaceVariant
+              )
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            GlassInput(
+              value = description,
+              onValueChange = { description = it },
+              placeholder = "Notes or motivation (e.g. At least 20 pages before bed)",
+              singleLine = false,
+              minLines = 3,
+              textStyle = androidx.compose.material3.MaterialTheme.typography.bodyLarge.copy(
+                lineHeight = 22.sp,
+                color = scheme.onSurface
+              ),
+              modifier = Modifier.fillMaxWidth()
+            )
+          }
         }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        GlassInput(
-          value = description,
-          onValueChange = { description = it },
-          placeholder = "Notes or motivation (e.g. At least 20 pages before bed)",
-          singleLine = false,
-          minLines = 3,
-          modifier = Modifier.fillMaxWidth()
-        )
 
         Spacer(modifier = Modifier.height(18.dp))
       }
@@ -584,39 +624,58 @@ fun HabitDetailEditScreen(
               verticalAlignment = Alignment.CenterVertically
             ) {
               val singleTime = reminderTimes.firstOrNull() ?: "08:00"
-              Row(verticalAlignment = Alignment.CenterVertically) {
+              val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f).padding(end = 8.dp)
+              ) {
                 Icon(
                   imageVector = Icons.Default.Notifications,
                   contentDescription = null,
-                  tint = InkPrimary,
-                  modifier = Modifier.size(24.dp)
+                  tint = scheme.primary,
+                  modifier = Modifier.size(22.dp)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
-                Column(
-                  modifier = Modifier.bounceClick {
-                    val parts = singleTime.split(":")
-                    val curH = parts.getOrNull(0)?.toIntOrNull() ?: 8
-                    val curM = parts.getOrNull(1)?.toIntOrNull() ?: 0
-                    android.app.TimePickerDialog(
-                      context,
-                      { _, h, m ->
-                        val formatted = String.format(java.util.Locale.getDefault(), "%02d:%02d", h, m)
-                        reminderTimes = listOf(formatted)
-                      },
-                      curH,
-                      curM,
-                      true
-                    ).show()
-                  }
-                ) {
+                Column(modifier = Modifier.weight(1f)) {
                   Text(
                     text = "Daily Reminder",
-                    style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = InkPrimary)
+                    style = androidx.compose.material3.MaterialTheme.typography.bodyLarge.copy(
+                      fontWeight = FontWeight.SemiBold,
+                      color = scheme.onSurface
+                    )
                   )
-                  Text(
-                    text = "Every day at $singleTime  Edit",
-                    style = TextStyle(fontSize = 12.sp, color = com.example.ui.theme.LocalAppColors.current.oklchPrimary, fontWeight = FontWeight.Medium)
-                  )
+                  Spacer(modifier = Modifier.height(4.dp))
+                  androidx.compose.material3.Surface(
+                    shape = RoundedCornerShape(percent = 50),
+                    color = scheme.primaryContainer,
+                    contentColor = scheme.onPrimaryContainer,
+                    modifier = Modifier.bounceClick(
+                      level = InteractionLevel.MICRO,
+                      shape = RoundedCornerShape(percent = 50)
+                    ) {
+                      val parts = singleTime.split(":")
+                      val curH = parts.getOrNull(0)?.toIntOrNull() ?: 8
+                      val curM = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                      android.app.TimePickerDialog(
+                        context,
+                        { _, h, m ->
+                          val formatted = String.format(java.util.Locale.getDefault(), "%02d:%02d", h, m)
+                          reminderTimes = listOf(formatted)
+                        },
+                        curH,
+                        curM,
+                        true
+                      ).show()
+                    }
+                  ) {
+                    Text(
+                      text = "Every day at $singleTime  •  Edit",
+                      style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.SemiBold
+                      ),
+                      modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                  }
                 }
               }
 
@@ -747,8 +806,9 @@ fun HabitDetailEditScreen(
         Spacer(modifier = Modifier.height(18.dp))
       }
 
-      // CATEGORY TAGS (Matching screenshot 7)
+      // CATEGORY TAGS (FlowRow inside rounded card so tags never clip)
       item {
+        val scheme = androidx.compose.material3.MaterialTheme.colorScheme
         Text(
           text = "CATEGORY TAGS",
           style = TextStyle(
@@ -760,63 +820,74 @@ fun HabitDetailEditScreen(
         )
         Spacer(modifier = Modifier.height(8.dp))
 
-        Row(
-          modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-          horizontalArrangement = Arrangement.spacedBy(8.dp)
+        LiquidGlassCard(
+          modifier = Modifier.fillMaxWidth(),
+          cornerRadius = 20.dp,
+          borderWidth = 1.dp
         ) {
-          categoryTags.forEach { cat ->
-            val isSelected = cat == selectedCategory
-            val bg by androidx.compose.animation.animateColorAsState(
-              targetValue = if (isSelected) PillBackgroundDark else Color.Transparent,
-              animationSpec = androidx.compose.animation.core.tween(180, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-              label = "habitTagBg"
-            )
-            val textCol by androidx.compose.animation.animateColorAsState(
-              targetValue = if (isSelected) PillTextDark else InkSecondary,
-              animationSpec = androidx.compose.animation.core.tween(180, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-              label = "habitTagText"
-            )
-            val borderCol by androidx.compose.animation.animateColorAsState(
-              targetValue = if (isSelected) PillBackgroundDark else CardBorder,
-              animationSpec = androidx.compose.animation.core.tween(180, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-              label = "habitTagBorder"
-            )
-
-            Box(
-              modifier = Modifier
-                .border(1.2.dp, borderCol, RoundedCornerShape(10.dp))
-                .clip(RoundedCornerShape(10.dp))
-                .background(bg)
-                .bounceClick { selectedCategory = cat }
-                .padding(horizontal = 14.dp, vertical = 7.dp)
-                .testTag("habit_tag_$cat"),
-              contentAlignment = Alignment.Center
+          Column(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(14.dp)
+          ) {
+            FlowRow(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-              Text(
-                text = cat,
-                style = TextStyle(
-                  fontSize = 14.sp,
-                  fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                  color = textCol
+              categoryTags.forEach { cat ->
+                val isSelected = cat == selectedCategory
+                val bg by androidx.compose.animation.animateColorAsState(
+                  targetValue = if (isSelected) PillBackgroundDark else scheme.surfaceContainerLowest,
+                  animationSpec = androidx.compose.animation.core.tween(180, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                  label = "habitTagBg"
                 )
+                val textCol by androidx.compose.animation.animateColorAsState(
+                  targetValue = if (isSelected) PillTextDark else InkPrimary,
+                  animationSpec = androidx.compose.animation.core.tween(180, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                  label = "habitTagText"
+                )
+                val borderCol by androidx.compose.animation.animateColorAsState(
+                  targetValue = if (isSelected) PillBackgroundDark else CardBorder,
+                  animationSpec = androidx.compose.animation.core.tween(180, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                  label = "habitTagBorder"
+                )
+
+                Box(
+                  modifier = Modifier
+                    .border(1.dp, borderCol, RoundedCornerShape(percent = 50))
+                    .clip(RoundedCornerShape(percent = 50))
+                    .background(bg)
+                    .bounceClick(level = InteractionLevel.MICRO, shape = RoundedCornerShape(percent = 50)) { selectedCategory = cat }
+                    .padding(horizontal = 16.dp, vertical = 9.dp)
+                    .testTag("habit_tag_$cat"),
+                  contentAlignment = Alignment.Center
+                ) {
+                  Text(
+                    text = cat,
+                    style = TextStyle(
+                      fontSize = 14.sp,
+                      fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                      color = textCol
+                    )
+                  )
+                }
+              }
+            }
+
+            if (selectedCategory == "Other") {
+              Spacer(modifier = Modifier.height(10.dp))
+              GlassInput(
+                value = customCategoryText,
+                onValueChange = { customCategoryText = it },
+                placeholder = "Specify other habit category...",
+                textStyle = TextStyle(fontSize = 15.sp, color = InkPrimary),
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .testTag("custom_habit_category_input")
               )
             }
           }
-        }
-
-        if (selectedCategory == "Other") {
-          Spacer(modifier = Modifier.height(10.dp))
-          GlassInput(
-            value = customCategoryText,
-            onValueChange = { customCategoryText = it },
-            placeholder = "Specify other habit category...",
-            textStyle = TextStyle(fontSize = 15.sp, color = InkPrimary),
-            modifier = Modifier
-              .fillMaxWidth()
-              .testTag("custom_habit_category_input")
-          )
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -949,12 +1020,12 @@ fun HabitDetailEditScreen(
               fontFamily = StrongFontFamily,
               fontSize = 16.sp,
               fontWeight = FontWeight.Bold,
-              color = InkPrimary
+              color = androidx.compose.material3.MaterialTheme.colorScheme.onPrimary
             )
           )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
       }
 
       // Delete Habit Button (if editing)
@@ -962,26 +1033,27 @@ fun HabitDetailEditScreen(
         item {
           GlassButton(
             onClick = { showDeleteDialog = true },
+            variant = GlassButtonVariant.TINTED,
+            destructive = true,
             modifier = Modifier
               .fillMaxWidth()
-              .height(48.dp)
+              .height(50.dp)
               .testTag("delete_habit_btn")
           ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
               Icon(
                 imageVector = Icons.Outlined.DeleteOutline,
                 contentDescription = "Delete",
-                tint = AccentRed,
+                tint = androidx.compose.material3.MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.size(20.dp)
               )
-              Spacer(modifier = Modifier.width(6.dp))
+              Spacer(modifier = Modifier.width(8.dp))
               Text(
                 text = "Delete Habit",
-                style = TextStyle(
-                  fontFamily = StrongFontFamily,
+                style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(
                   fontSize = 15.sp,
                   fontWeight = FontWeight.Bold,
-                  color = AccentRed
+                  color = androidx.compose.material3.MaterialTheme.colorScheme.onErrorContainer
                 )
               )
             }

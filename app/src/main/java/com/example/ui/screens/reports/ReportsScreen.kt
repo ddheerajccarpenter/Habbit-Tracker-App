@@ -126,7 +126,7 @@ fun ReportsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp)
+            contentPadding = PaddingValues(top = 8.dp, bottom = FloatingNavContentBottomPadding)
         ) {
             // Header
             item {

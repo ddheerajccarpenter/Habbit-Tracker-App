@@ -32,12 +32,21 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.outlined.DeleteOutline
+import com.example.ui.components.InteractionLevel
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Switch
@@ -103,6 +112,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TaskDetailEditScreen(
   viewModel: MainViewModel,
@@ -276,8 +286,11 @@ fun TaskDetailEditScreen(
             }
           },
           rightContent = {
+            val scheme = androidx.compose.material3.MaterialTheme.colorScheme
             LiquidGlassButton(
               variant = LiquidGlassVariant.Prominent,
+              tint = scheme.primary,
+              shape = RoundedCornerShape(percent = 50),
               onClick = {
                 if (isSaving) return@LiquidGlassButton
                 if (title.isBlank()) {
@@ -296,6 +309,7 @@ fun TaskDetailEditScreen(
 
                 val dueDateStr = selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE)
                 val finalReminder = if (reminderEnabled) reminderOption else ReminderOption.NONE
+                val finalReminderMins = if (reminderEnabled) finalReminder.minutesBefore else 15
 
                 if (existingTask != null) {
                   val updated = existingTask.copy(
@@ -307,7 +321,7 @@ fun TaskDetailEditScreen(
                     category = finalCategory,
                     tags = listOf(finalCategory),
                     reminderSetting = finalReminder,
-                    customReminderMinutes = 15,
+                    customReminderMinutes = finalReminderMins,
                     repeatRule = repeatRule,
                     isShortTerm = isShortTerm,
                     colorTag = colorTag
@@ -323,7 +337,7 @@ fun TaskDetailEditScreen(
                     category = finalCategory,
                     tags = listOf(finalCategory),
                     reminderSetting = finalReminder,
-                    customReminderMinutes = 15,
+                    customReminderMinutes = finalReminderMins,
                     repeatRule = repeatRule,
                     repeatDays = emptyList(),
                     subtaskTitles = subtaskList.map { it.title },
@@ -341,7 +355,7 @@ fun TaskDetailEditScreen(
                   fontFamily = StrongFontFamily,
                   fontSize = 15.sp,
                   fontWeight = FontWeight.Bold,
-                  color = InkPrimary
+                  color = scheme.onPrimary
                 )
               )
             }
@@ -351,10 +365,11 @@ fun TaskDetailEditScreen(
       Spacer(modifier = Modifier.height(14.dp))
     }
 
-      // TASK DETAILS (Matching screenshot 2)
+      // TASK DETAILS (Organized rounded M3 card with labeled Notes block)
       item {
+        val scheme = androidx.compose.material3.MaterialTheme.colorScheme
         Text(
-          text = "TASK DETAILS",
+          text = "TASK DETAILS & NOTES",
           style = TextStyle(
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
@@ -364,39 +379,92 @@ fun TaskDetailEditScreen(
         )
         Spacer(modifier = Modifier.height(8.dp))
 
-        GlassInput(
-          value = title,
-          onValueChange = {
-            title = it
-            if (it.isNotBlank()) titleError = null
-          },
-          placeholder = "Task name",
-          textStyle = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = InkPrimary),
-          modifier = Modifier.fillMaxWidth()
-        )
+        LiquidGlassCard(
+          modifier = Modifier.fillMaxWidth(),
+          cornerRadius = 20.dp,
+          borderWidth = 1.dp
+        ) {
+          Column(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(14.dp)
+          ) {
+            Text(
+              text = "Title",
+              style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(
+                fontWeight = FontWeight.SemiBold,
+                color = scheme.onSurfaceVariant
+              )
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            GlassInput(
+              value = title,
+              onValueChange = {
+                title = it
+                if (it.isNotBlank()) titleError = null
+              },
+              placeholder = "Task name",
+              textStyle = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = InkPrimary),
+              modifier = Modifier.fillMaxWidth()
+            )
 
-        if (titleError != null) {
-          Spacer(modifier = Modifier.height(4.dp))
-          Text(
-            text = titleError!!,
-            style = androidx.compose.material3.MaterialTheme.typography.bodySmall.copy(
-              color = androidx.compose.material3.MaterialTheme.colorScheme.error,
-              fontWeight = FontWeight.Medium
-            ),
-            modifier = Modifier.padding(start = 4.dp)
-          )
+            if (titleError != null) {
+              Spacer(modifier = Modifier.height(4.dp))
+              Text(
+                text = titleError!!,
+                style = androidx.compose.material3.MaterialTheme.typography.bodySmall.copy(
+                  color = scheme.error,
+                  fontWeight = FontWeight.Medium
+                ),
+                modifier = Modifier.padding(start = 4.dp)
+              )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+              Text(
+                text = "Notes & Details",
+                style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(
+                  fontWeight = FontWeight.SemiBold,
+                  color = scheme.onSurfaceVariant
+                )
+              )
+              if (notes.isNotEmpty()) {
+                Text(
+                  text = "Clear notes",
+                  style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    color = scheme.primary
+                  ),
+                  modifier = Modifier
+                    .bounceClick(level = InteractionLevel.MICRO, shape = RoundedCornerShape(8.dp)) { notes = "" }
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+              }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+
+            GlassInput(
+              value = notes,
+              onValueChange = { notes = it },
+              placeholder = "Write details, context, or key steps...",
+              singleLine = false,
+              minLines = 3,
+              textStyle = androidx.compose.material3.MaterialTheme.typography.bodyLarge.copy(
+                lineHeight = 22.sp,
+                color = scheme.onSurface
+              ),
+              modifier = Modifier
+                .fillMaxWidth()
+                .testTag("task_notes_input")
+            )
+          }
         }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        GlassInput(
-          value = notes,
-          onValueChange = { notes = it },
-          placeholder = "Add notes...",
-          singleLine = false,
-          minLines = 3,
-          modifier = Modifier.fillMaxWidth()
-        )
 
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -404,14 +472,14 @@ fun TaskDetailEditScreen(
         LiquidGlassCard(
           modifier = Modifier
             .fillMaxWidth()
-            .bounceClick { isShortTerm = !isShortTerm },
-          cornerRadius = 14.dp,
-          borderWidth = 0.75.dp
+            .bounceClick(level = InteractionLevel.SMALL, shape = RoundedCornerShape(18.dp)) { isShortTerm = !isShortTerm },
+          cornerRadius = 18.dp,
+          borderWidth = 1.dp
         ) {
           Row(
             modifier = Modifier
               .fillMaxWidth()
-              .padding(horizontal = 14.dp, vertical = 12.dp),
+              .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
           ) {
@@ -422,13 +490,13 @@ fun TaskDetailEditScreen(
                   fontFamily = StrongFontFamily,
                   fontSize = 15.sp,
                   fontWeight = FontWeight.SemiBold,
-                  color = if (isShortTerm) androidx.compose.material3.MaterialTheme.colorScheme.primary else androidx.compose.material3.MaterialTheme.colorScheme.onSurface
+                  color = if (isShortTerm) scheme.primary else scheme.onSurface
                 )
               )
               Spacer(modifier = Modifier.height(2.dp))
               Text(
                 text = "Auto-removes upon completion • Local record only",
-                style = TextStyle(fontSize = 11.5.sp, color = InkSecondary)
+                style = TextStyle(fontSize = 12.sp, color = InkSecondary)
               )
             }
             GlassSwitch(
@@ -462,8 +530,9 @@ fun TaskDetailEditScreen(
         Spacer(modifier = Modifier.height(18.dp))
       }
 
-      // CATEGORY
+      // CATEGORY (FlowRow so all tags are visible & well-organized without horizontal clipping)
       item {
+        val scheme = androidx.compose.material3.MaterialTheme.colorScheme
         Row(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.SpaceBetween,
@@ -479,75 +548,89 @@ fun TaskDetailEditScreen(
             )
           )
 
-          Text(
-            text = "Select tag",
-            style = TextStyle(
-              fontFamily = StrongFontFamily,
-              fontSize = 14.sp,
-              color = InkSecondary
+          androidx.compose.material3.Surface(
+            shape = RoundedCornerShape(percent = 50),
+            color = scheme.secondaryContainer,
+            contentColor = scheme.onSecondaryContainer
+          ) {
+            Text(
+              text = if (selectedCategory == "Other" && customCategoryText.isNotBlank()) customCategoryText.trim() else selectedCategory,
+              style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+              modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
             )
-          )
+          }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Row(
-          modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-          horizontalArrangement = Arrangement.spacedBy(8.dp)
+        LiquidGlassCard(
+          modifier = Modifier.fillMaxWidth(),
+          cornerRadius = 20.dp,
+          borderWidth = 1.dp
         ) {
-          categories.forEach { cat ->
-            val isSelected = cat == selectedCategory
-            val bg by androidx.compose.animation.animateColorAsState(
-              targetValue = if (isSelected) PillBackgroundDark else Color.Transparent,
-              animationSpec = androidx.compose.animation.core.tween(180, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-              label = "catBg"
-            )
-            val textCol by androidx.compose.animation.animateColorAsState(
-              targetValue = if (isSelected) PillTextDark else InkSecondary,
-              animationSpec = androidx.compose.animation.core.tween(180, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-              label = "catText"
-            )
-            val borderCol by androidx.compose.animation.animateColorAsState(
-              targetValue = if (isSelected) PillBackgroundDark else CardBorder,
-              animationSpec = androidx.compose.animation.core.tween(180, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-              label = "catBorder"
-            )
-
-            Box(
-              modifier = Modifier
-                .border(1.2.dp, borderCol, RoundedCornerShape(10.dp))
-                .clip(RoundedCornerShape(10.dp))
-                .background(bg)
-                .bounceClick { selectedCategory = cat }
-                .padding(horizontal = 14.dp, vertical = 7.dp)
-                .testTag("cat_$cat"),
-              contentAlignment = Alignment.Center
+          Column(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(14.dp)
+          ) {
+            FlowRow(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-              Text(
-                text = cat,
-                style = TextStyle(
-                  fontSize = 14.sp,
-                  fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                  color = textCol
+              categories.forEach { cat ->
+                val isSelected = cat == selectedCategory
+                val bg by androidx.compose.animation.animateColorAsState(
+                  targetValue = if (isSelected) PillBackgroundDark else scheme.surfaceContainerLowest,
+                  animationSpec = androidx.compose.animation.core.tween(180, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                  label = "catBg"
                 )
+                val textCol by androidx.compose.animation.animateColorAsState(
+                  targetValue = if (isSelected) PillTextDark else InkPrimary,
+                  animationSpec = androidx.compose.animation.core.tween(180, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                  label = "catText"
+                )
+                val borderCol by androidx.compose.animation.animateColorAsState(
+                  targetValue = if (isSelected) PillBackgroundDark else CardBorder,
+                  animationSpec = androidx.compose.animation.core.tween(180, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                  label = "catBorder"
+                )
+
+                Box(
+                  modifier = Modifier
+                    .border(1.dp, borderCol, RoundedCornerShape(percent = 50))
+                    .clip(RoundedCornerShape(percent = 50))
+                    .background(bg)
+                    .bounceClick(level = InteractionLevel.MICRO, shape = RoundedCornerShape(percent = 50)) { selectedCategory = cat }
+                    .padding(horizontal = 16.dp, vertical = 9.dp)
+                    .testTag("cat_$cat"),
+                  contentAlignment = Alignment.Center
+                ) {
+                  Text(
+                    text = cat,
+                    style = TextStyle(
+                      fontSize = 14.sp,
+                      fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                      color = textCol
+                    )
+                  )
+                }
+              }
+            }
+
+            if (selectedCategory == "Other") {
+              Spacer(modifier = Modifier.height(10.dp))
+              GlassInput(
+                value = customCategoryText,
+                onValueChange = { customCategoryText = it },
+                placeholder = "Specify other category name...",
+                textStyle = TextStyle(fontSize = 15.sp, color = InkPrimary),
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .testTag("custom_category_input")
               )
             }
           }
-        }
-
-        if (selectedCategory == "Other") {
-          Spacer(modifier = Modifier.height(10.dp))
-          GlassInput(
-            value = customCategoryText,
-            onValueChange = { customCategoryText = it },
-            placeholder = "Specify other category name...",
-            textStyle = TextStyle(fontSize = 15.sp, color = InkPrimary),
-            modifier = Modifier
-              .fillMaxWidth()
-              .testTag("custom_category_input")
-          )
         }
 
         Spacer(modifier = Modifier.height(18.dp))
@@ -898,24 +981,144 @@ fun TaskDetailEditScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Reminder row with switch
+            // Quick Reschedule Pills: Today, Tomorrow, Next Week
+            val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+            val todayDate = LocalDate.now()
+            val tomorrowDate = todayDate.plusDays(1)
+            val nextWeekDate = todayDate.plusWeeks(1)
             Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+              listOf(
+                "Today" to todayDate,
+                "Tomorrow" to tomorrowDate,
+                "Next Week" to nextWeekDate
+              ).forEach { (quickLabel, targetDate) ->
+                val isQuickSelected = selectedDate == targetDate
+                androidx.compose.material3.Surface(
+                  modifier = Modifier
+                    .weight(1f)
+                    .height(38.dp)
+                    .bounceClick(level = InteractionLevel.MICRO, shape = RoundedCornerShape(percent = 50)) {
+                      selectedDate = targetDate
+                      displayMonth = YearMonth.from(targetDate)
+                    },
+                  shape = RoundedCornerShape(percent = 50),
+                  color = if (isQuickSelected) scheme.primaryContainer else scheme.surfaceContainerHigh,
+                  contentColor = if (isQuickSelected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                  border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    if (isQuickSelected) scheme.primary else scheme.outlineVariant
+                  )
+                ) {
+                  Box(contentAlignment = Alignment.Center) {
+                    Text(
+                      text = quickLabel,
+                      style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = if (isQuickSelected) FontWeight.Bold else FontWeight.Medium
+                      ),
+                      maxLines = 1
+                    )
+                  }
+                }
+              }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Reminder row with switch + expandable timing selector
+            Column(
               modifier = Modifier
                 .fillMaxWidth()
-                .border(1.dp, CardBorder.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-              horizontalArrangement = Arrangement.SpaceBetween,
-              verticalAlignment = Alignment.CenterVertically
+                .background(scheme.surfaceContainerHigh, RoundedCornerShape(14.dp))
+                .border(1.dp, scheme.outlineVariant, RoundedCornerShape(14.dp))
+                .padding(horizontal = 14.dp, vertical = 10.dp)
             ) {
-              Text(
-                text = "Remind me at ${formatTimeDisplay(dueTime, settings.timeFormat24Hour)}",
-                style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium, color = InkPrimary)
-              )
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+              ) {
+                Row(
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(10.dp),
+                  modifier = Modifier.weight(1f)
+                ) {
+                  Icon(
+                    imageVector = Icons.Default.Notifications,
+                    contentDescription = null,
+                    tint = if (reminderEnabled) scheme.primary else scheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                  )
+                  Column {
+                    Text(
+                      text = "Task Reminder",
+                      style = androidx.compose.material3.MaterialTheme.typography.bodyMedium.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        color = scheme.onSurface
+                      )
+                    )
+                    Text(
+                      text = if (reminderEnabled) "${reminderOption.displayName} • ${formatTimeDisplay(dueTime, settings.timeFormat24Hour)}" else "Alerts disabled for this task",
+                      style = androidx.compose.material3.MaterialTheme.typography.bodySmall.copy(
+                        color = scheme.onSurfaceVariant
+                      )
+                    )
+                  }
+                }
 
-              GlassSwitch(
-                checked = reminderEnabled,
-                onCheckedChange = { reminderEnabled = it }
-              )
+                GlassSwitch(
+                  checked = reminderEnabled,
+                  onCheckedChange = { reminderEnabled = it }
+                )
+              }
+
+              AnimatedVisibility(
+                visible = reminderEnabled,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+              ) {
+                FlowRow(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp),
+                  horizontalArrangement = Arrangement.spacedBy(6.dp),
+                  verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                  listOf(
+                    ReminderOption.AT_DUE_TIME to "At time",
+                    ReminderOption.MIN_5 to "5m early",
+                    ReminderOption.MIN_15 to "15m early",
+                    ReminderOption.MIN_30 to "30m early",
+                    ReminderOption.HOUR_1 to "1h early"
+                  ).forEach { (opt, label) ->
+                    val isOptSelected = reminderOption == opt
+                    Box(
+                      modifier = Modifier
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(if (isOptSelected) scheme.primary else scheme.surfaceContainerLowest)
+                        .border(
+                          1.dp,
+                          if (isOptSelected) scheme.primary else scheme.outlineVariant,
+                          RoundedCornerShape(percent = 50)
+                        )
+                        .bounceClick(level = InteractionLevel.MICRO, shape = RoundedCornerShape(percent = 50)) {
+                          reminderOption = opt
+                        }
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                      Text(
+                        text = label,
+                        style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
+                          fontWeight = if (isOptSelected) FontWeight.Bold else FontWeight.Medium,
+                          color = if (isOptSelected) scheme.onPrimary else scheme.onSurface
+                        )
+                      )
+                    }
+                  }
+                }
+              }
             }
           }
         }
@@ -1054,13 +1257,16 @@ fun TaskDetailEditScreen(
       // DELETE BUTTON (if editing)
       if (isEditing) {
         item {
+          val scheme = androidx.compose.material3.MaterialTheme.colorScheme
           Box(
             modifier = Modifier
               .fillMaxWidth()
-              .height(48.dp)
-              .border(1.5.dp, AccentRed, RoundedCornerShape(12.dp))
-              .clip(RoundedCornerShape(12.dp))
-              .bounceClick { showDeleteDialog = true }
+              .height(50.dp)
+              .background(scheme.errorContainer, RoundedCornerShape(percent = 50))
+              .clip(RoundedCornerShape(percent = 50))
+              .bounceClick(level = InteractionLevel.SMALL, shape = RoundedCornerShape(percent = 50)) {
+                showDeleteDialog = true
+              }
               .testTag("delete_task_btn"),
             contentAlignment = Alignment.Center
           ) {
@@ -1068,17 +1274,16 @@ fun TaskDetailEditScreen(
               Icon(
                 imageVector = Icons.Outlined.DeleteOutline,
                 contentDescription = "Delete",
-                tint = AccentRed,
+                tint = scheme.onErrorContainer,
                 modifier = Modifier.size(20.dp)
               )
-              Spacer(modifier = Modifier.width(6.dp))
+              Spacer(modifier = Modifier.width(8.dp))
               Text(
                 text = "Delete Task",
-                style = TextStyle(
-                  fontFamily = StrongFontFamily,
-                  fontSize = 18.sp,
+                style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(
+                  fontSize = 15.sp,
                   fontWeight = FontWeight.Bold,
-                  color = AccentRed
+                  color = scheme.onErrorContainer
                 )
               )
             }

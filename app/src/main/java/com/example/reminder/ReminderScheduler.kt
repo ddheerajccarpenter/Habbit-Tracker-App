@@ -700,13 +700,19 @@ object ReminderScheduler {
         val tasks = app.database.taskDao().getAllTasksSync()
         for (task in tasks) {
           if (!task.isCompleted && task.dueDate.isNotBlank() && task.dueTime.isNotBlank() && task.reminderSetting != "NONE") {
+            val opt = com.example.data.model.ReminderOption.fromString(task.reminderSetting)
+            val minutesBefore = if (opt == com.example.data.model.ReminderOption.CUSTOM) {
+              task.customReminderMinutes
+            } else {
+              opt.minutesBefore
+            }
             scheduleTaskReminder(
               context = context,
               taskId = task.id,
               title = task.title,
               dueDate = task.dueDate,
               dueTime = task.dueTime,
-              minutesBefore = task.customReminderMinutes
+              minutesBefore = minutesBefore
             )
           }
         }

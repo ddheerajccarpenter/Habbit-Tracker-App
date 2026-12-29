@@ -51,11 +51,17 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudSync
+import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableIntStateOf
+import com.example.ui.components.FloatingNavContentBottomPadding
+import com.example.ui.components.InteractionLevel
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -220,7 +226,7 @@ fun SettingsScreen(
       modifier = Modifier
         .fillMaxSize()
         .padding(horizontal = 16.dp),
-      contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp)
+      contentPadding = PaddingValues(top = 8.dp, bottom = FloatingNavContentBottomPadding)
     ) {
       // Header
       item {
@@ -235,12 +241,13 @@ fun SettingsScreen(
       item {
         val email = currentUser?.email ?: "Guest User"
         val isGuest = currentUser == null
+        val scheme = androidx.compose.material3.MaterialTheme.colorScheme
 
         BentoHeroCard(
           modifier = Modifier
             .fillMaxWidth()
             .staggeredEntrance(index = 0),
-          accentColor = OklchIndigo
+          accentColor = scheme.primary
         ) {
           Row(
             modifier = Modifier.fillMaxWidth(),
@@ -248,10 +255,10 @@ fun SettingsScreen(
           ) {
             Box(
               modifier = Modifier
-                .size(46.dp)
+                .size(48.dp)
                 .clip(CircleShape)
-                .background(OklchIndigo.copy(alpha = 0.22f))
-                .border(1.5.dp, OklchIndigo.copy(alpha = 0.5f), CircleShape),
+                .background(scheme.primaryContainer)
+                .border(1.5.dp, scheme.primary.copy(alpha = 0.5f), CircleShape),
               contentAlignment = Alignment.Center
             ) {
               Text(
@@ -260,7 +267,7 @@ fun SettingsScreen(
                   fontFamily = StrongFontFamily,
                   fontSize = 20.sp,
                   fontWeight = FontWeight.Bold,
-                  color = OklchIndigo
+                  color = scheme.onPrimaryContainer
                 )
               )
             }
@@ -270,22 +277,18 @@ fun SettingsScreen(
             Column(modifier = Modifier.weight(1f)) {
               Text(
                 text = if (isGuest) "Offline Account" else "Account & Cloud Sync",
-                style = TextStyle(
-                  fontFamily = StrongFontFamily,
-                  fontSize = 12.sp,
+                style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(
                   fontWeight = FontWeight.SemiBold,
-                  color = InkSecondary
+                  color = scheme.onSurfaceVariant
                 ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
               )
               Text(
                 text = email,
-                style = TextStyle(
-                  fontFamily = StrongFontFamily,
-                  fontSize = 16.sp,
+                style = androidx.compose.material3.MaterialTheme.typography.titleMedium.copy(
                   fontWeight = FontWeight.Bold,
-                  color = InkPrimary
+                  color = scheme.onSurface
                 ),
                 maxLines = 1,
                 softWrap = false,
@@ -298,54 +301,82 @@ fun SettingsScreen(
 
           Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
           ) {
-            // Sync to Cloud Button (Liquid Glass)
+            // Sync to Cloud Button (Warm Espresso-Brown Pill)
             LiquidGlassButton(
               onClick = {
                 if (isGuest) {
                   Toast.makeText(context, "Sign in to enable cloud sync", Toast.LENGTH_SHORT).show()
                 } else if (syncState !is SyncStatus.Syncing) {
                   authViewModel.syncNow()
+                  Toast.makeText(context, "Syncing your tasks & habits...", Toast.LENGTH_SHORT).show()
                 }
               },
-              shape = RoundedCornerShape(10.dp),
+              shape = RoundedCornerShape(percent = 50),
               variant = if (isGuest) LiquidGlassVariant.Regular else LiquidGlassVariant.Prominent,
-              tint = OklchIndigo,
+              tint = scheme.primary,
               modifier = Modifier
                 .weight(1f)
                 .height(48.dp)
                 .semantics { contentDescription = "Sync data to cloud" }
             ) {
               if (syncState is SyncStatus.Syncing) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                  CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = OklchIndigo)
-                  Text("Syncing…", style = TextStyle(fontFamily = StrongFontFamily, fontSize = 13.sp, color = OklchIndigo, fontWeight = FontWeight.SemiBold))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                  CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = scheme.onPrimary)
+                  Text(
+                    "Syncing…",
+                    style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(
+                      color = scheme.onPrimary,
+                      fontWeight = FontWeight.SemiBold
+                    )
+                  )
                 }
               } else {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                  Icon(Icons.Default.CloudSync, contentDescription = null, tint = OklchIndigo, modifier = Modifier.size(16.dp))
-                  Text("Sync Now", style = TextStyle(fontFamily = StrongFontFamily, fontSize = 13.sp, color = OklchIndigo, fontWeight = FontWeight.SemiBold))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                  Icon(
+                    Icons.Default.CloudSync,
+                    contentDescription = null,
+                    tint = if (isGuest) scheme.onSurface else scheme.onPrimary,
+                    modifier = Modifier.size(18.dp)
+                  )
+                  Text(
+                    "Sync Now",
+                    style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(
+                      color = if (isGuest) scheme.onSurface else scheme.onPrimary,
+                      fontWeight = FontWeight.SemiBold
+                    )
+                  )
                 }
               }
             }
 
-            // Sign Out / Sign In Button (Liquid Glass)
+            // Sign Out / Switch Account Pill (Matches Warm Brown M3 Theme)
             LiquidGlassButton(
-              onClick = {
-                showLogoutDialog = true
-              },
-              shape = RoundedCornerShape(10.dp),
-              variant = LiquidGlassVariant.Regular,
+              onClick = { showLogoutDialog = true },
+              shape = RoundedCornerShape(percent = 50),
+              variant = LiquidGlassVariant.Prominent,
               modifier = Modifier
                 .weight(1f)
                 .height(48.dp)
                 .semantics { contentDescription = if (isGuest) "Switch account" else "Sign out of account" }
             ) {
-              Text(
-                text = if (isGuest) "Switch Account" else "Sign Out",
-                style = TextStyle(fontFamily = StrongFontFamily, fontSize = 13.sp, color = InkPrimary, fontWeight = FontWeight.SemiBold)
-              )
+              Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(
+                  Icons.Default.Person,
+                  contentDescription = null,
+                  tint = scheme.onPrimaryContainer,
+                  modifier = Modifier.size(16.dp)
+                )
+                Text(
+                  text = if (isGuest) "Switch Account" else "Sign Out",
+                  style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(
+                    color = scheme.onPrimaryContainer,
+                    fontWeight = FontWeight.SemiBold
+                  ),
+                  maxLines = 1
+                )
+              }
             }
           }
         }
@@ -438,7 +469,16 @@ fun SettingsScreen(
           cornerRadius = 18.dp
         ) {
           Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
-            val systemNotificationsEnabled = remember(context) {
+            val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+            var notifCheckTick by remember { mutableIntStateOf(0) }
+            DisposableEffect(lifecycleOwner) {
+              val obs = androidx.lifecycle.LifecycleEventObserver { _, ev ->
+                if (ev == androidx.lifecycle.Lifecycle.Event.ON_RESUME) notifCheckTick++
+              }
+              lifecycleOwner.lifecycle.addObserver(obs)
+              onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+            }
+            val systemNotificationsEnabled = remember(context, notifCheckTick) {
               NotificationManagerCompat.from(context).areNotificationsEnabled()
             }
 
@@ -970,8 +1010,9 @@ fun SettingsScreen(
 
             Row(
               modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.spacedBy(8.dp)
+              horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+              val scheme = androidx.compose.material3.MaterialTheme.colorScheme
               LiquidGlassButton(
                 onClick = {
                   if (!isExporting && !isImporting) {
@@ -993,18 +1034,21 @@ fun SettingsScreen(
                     }
                   }
                 },
-                shape = RoundedCornerShape(10.dp),
-                variant = LiquidGlassVariant.Regular,
+                shape = RoundedCornerShape(percent = 50),
+                variant = LiquidGlassVariant.Prominent,
                 modifier = Modifier
                   .weight(1f)
                   .height(48.dp)
               ) {
                 if (isExporting) {
-                  CircularProgressIndicator(modifier = Modifier.size(16.dp), color = LocalAppColors.current.oklchPrimary, strokeWidth = 2.dp)
+                  CircularProgressIndicator(modifier = Modifier.size(16.dp), color = scheme.onPrimaryContainer, strokeWidth = 2.dp)
                 } else {
                   Text(
                     text = "Export Data",
-                    style = TextStyle(fontFamily = StrongFontFamily, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = InkPrimary)
+                    style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(
+                      fontWeight = FontWeight.SemiBold,
+                      color = scheme.onPrimaryContainer
+                    )
                   )
                 }
               }
@@ -1015,19 +1059,25 @@ fun SettingsScreen(
                     importLauncher.launch("*/*")
                   }
                 },
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(percent = 50),
                 variant = LiquidGlassVariant.Regular,
                 modifier = Modifier
                   .weight(1f)
                   .height(48.dp)
               ) {
                 if (isImporting) {
-                  CircularProgressIndicator(modifier = Modifier.size(16.dp), color = LocalAppColors.current.oklchPrimary, strokeWidth = 2.dp)
+                  CircularProgressIndicator(modifier = Modifier.size(16.dp), color = scheme.primary, strokeWidth = 2.dp)
                 } else {
-                  Text(
-                    text = "Import Data",
-                    style = TextStyle(fontFamily = StrongFontFamily, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = InkPrimary)
-                  )
+                  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(Icons.Default.FileDownload, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Text(
+                      text = "Import Data",
+                      style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        color = scheme.onSurface
+                      )
+                    )
+                  }
                 }
               }
             }
@@ -1105,23 +1155,31 @@ fun SettingsScreen(
           Box(
             modifier = Modifier
               .fillMaxWidth()
-              .padding(horizontal = 16.dp, vertical = 12.dp),
+              .padding(horizontal = 16.dp, vertical = 14.dp),
             contentAlignment = Alignment.Center
           ) {
             LiquidGlassButton(
               onClick = { showDeleteAccountDialog = true },
-              shape = RoundedCornerShape(12.dp),
+              shape = RoundedCornerShape(percent = 50),
               variant = LiquidGlassVariant.Prominent,
               tint = AccentRed,
               modifier = Modifier.fillMaxWidth().height(48.dp)
             ) {
-              Text(
-                text = "Delete Account & Cloud Data",
-                style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(
-                  color = androidx.compose.material3.MaterialTheme.colorScheme.onErrorContainer,
-                  fontWeight = FontWeight.SemiBold
+              Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(
+                  Icons.Outlined.DeleteOutline,
+                  contentDescription = null,
+                  tint = androidx.compose.material3.MaterialTheme.colorScheme.onErrorContainer,
+                  modifier = Modifier.size(18.dp)
                 )
-              )
+                Text(
+                  text = "Delete Account & Cloud Data",
+                  style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onErrorContainer,
+                    fontWeight = FontWeight.SemiBold
+                  )
+                )
+              }
             }
           }
          }
@@ -1204,13 +1262,13 @@ fun SettingsScreen(
                   }
                 }
               },
-              shape = RoundedCornerShape(10.dp),
-              variant = LiquidGlassVariant.Regular,
-              modifier = Modifier.height(38.dp)
+              shape = RoundedCornerShape(percent = 50),
+              variant = LiquidGlassVariant.Prominent,
+              modifier = Modifier.height(48.dp)
             ) {
               Text(
                 text = if (isCheckingUpdate) "Checking Updates..." else "Check for Updates",
-                style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = InkPrimary)
+                style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
               )
             }
 
@@ -1472,14 +1530,11 @@ fun SettingsToggleRow(
   Row(
     modifier = Modifier
       .fillMaxWidth()
-      .defaultMinSize(minHeight = 48.dp)
-      .clickable(
-        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-        indication = null
-      ) {
+      .defaultMinSize(minHeight = 52.dp)
+      .bounceClick(level = InteractionLevel.MICRO, shape = RoundedCornerShape(12.dp)) {
         onCheckedChange(!checked)
       }
-      .padding(vertical = 8.dp),
+      .padding(horizontal = 4.dp, vertical = 8.dp),
     horizontalArrangement = Arrangement.SpaceBetween,
     verticalAlignment = Alignment.CenterVertically
   ) {

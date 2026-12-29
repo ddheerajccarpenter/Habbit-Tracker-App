@@ -51,6 +51,7 @@ import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -59,11 +60,15 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.rounded.Handyman
+import com.example.ui.components.InteractionLevel
+import com.example.ui.components.LiquidGlassIconButton
+import com.example.ui.components.LiquidGlassMenu
 import com.example.util.DashboardLayoutManager
 import com.example.util.DashboardSection
 import com.example.ui.theme.OuterCornerRadius
@@ -265,64 +270,76 @@ fun HomeScreen(
               horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
               if (onNavigateToSearch != null) {
-                IconButton(
+                LiquidGlassIconButton(
                   onClick = { onNavigateToSearch() },
-                  modifier = Modifier.size(48.dp).testTag("home_search_button")
+                  contentDescription = "Search",
+                  tint = InkSecondary,
+                  modifier = Modifier.testTag("home_search_button")
                 ) {
                   Icon(
                     imageVector = Icons.Default.Search,
-                    contentDescription = "Search",
+                    contentDescription = null,
                     tint = InkSecondary,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(21.dp)
                   )
                 }
               }
 
               Box {
-                IconButton(
+                LiquidGlassIconButton(
                   onClick = { showHomeMenu = true },
-                  modifier = Modifier.size(48.dp).testTag("home_options_button")
+                  contentDescription = "Home options",
+                  tint = InkSecondary,
+                  modifier = Modifier.testTag("home_options_button")
                 ) {
                   Icon(
                     imageVector = Icons.Default.MoreVert,
-                    contentDescription = "Home options",
+                    contentDescription = null,
                     tint = InkSecondary,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(21.dp)
                   )
                 }
-                androidx.compose.material3.DropdownMenu(
+                LiquidGlassMenu(
                   expanded = showHomeMenu,
-                  onDismissRequest = { showHomeMenu = false },
-                  containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh
+                  onDismissRequest = { showHomeMenu = false }
                 ) {
-                  androidx.compose.material3.DropdownMenuItem(
-                    text = {
-                      Text(
-                        if (isDashboardEditMode) "Finish customization" else "Customize dashboard",
-                        style = TextStyle(fontSize = 14.sp, color = InkPrimary)
-                      )
-                    },
-                    onClick = {
+                  item(
+                    label = if (isDashboardEditMode) "Finish customization" else "Customize dashboard",
+                    icon = { Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    checked = isDashboardEditMode,
+                    testTag = "home_edit_mode_btn",
+                    onSelect = {
                       showHomeMenu = false
                       if (isDashboardEditMode) {
                         DashboardLayoutManager.saveLayout(context, editOrder, editVisibility)
                       }
                       isDashboardEditMode = !isDashboardEditMode
-                    },
-                    modifier = Modifier.testTag("home_edit_mode_btn")
+                    }
                   )
-                  androidx.compose.material3.DropdownMenuItem(
-                    text = {
-                      Text(
-                        if (showOverview) "Hide daily overview" else "Show daily overview",
-                        style = TextStyle(fontSize = 14.sp, color = InkPrimary)
+                  item(
+                    label = if (showOverview) "Hide daily overview" else "Show daily overview",
+                    icon = {
+                      Icon(
+                        imageVector = if (showOverview) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
                       )
                     },
-                    onClick = {
+                    onSelect = {
                       showOverview = !showOverview
                       showHomeMenu = false
                     }
                   )
+                  if (onOpenFocusTimer != null) {
+                    item(
+                      label = "Focus timer",
+                      icon = { Icon(Icons.Default.Timer, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                      onSelect = {
+                        showHomeMenu = false
+                        onOpenFocusTimer()
+                      }
+                    )
+                  }
                 }
               }
             }
@@ -669,43 +686,57 @@ fun HomeScreen(
           val progressPercent = (progressRatio * 100).toInt()
 
           item {
-            Column(
+            val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+            androidx.compose.material3.Surface(
               modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 4.dp)
+                .padding(bottom = 12.dp),
+              shape = RoundedCornerShape(20.dp),
+              color = scheme.surfaceContainerLow,
+              contentColor = scheme.onSurface,
+              border = androidx.compose.foundation.BorderStroke(1.dp, scheme.outlineVariant)
             ) {
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+              Column(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(horizontal = 16.dp, vertical = 14.dp)
               ) {
-                Text(
-                  text = if (totalItems > 0) "$completedItems of $totalItems completed" else "All clear for today",
-                  style = TextStyle(
-                    fontSize = 13.sp,
-                    color = InkSecondary
-                  )
-                )
-                if (totalItems > 0) {
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically
+                ) {
                   Text(
-                    text = "$progressPercent%",
-                    style = TextStyle(
-                      fontSize = 13.sp,
+                    text = if (totalItems > 0) "$completedItems of $totalItems completed today" else "All clear for today",
+                    style = androidx.compose.material3.MaterialTheme.typography.titleSmall.copy(
                       fontWeight = FontWeight.SemiBold,
-                      color = InkPrimary
+                      color = scheme.onSurface
                     )
                   )
+                  if (totalItems > 0) {
+                    androidx.compose.material3.Surface(
+                      shape = RoundedCornerShape(percent = 50),
+                      color = scheme.primaryContainer,
+                      contentColor = scheme.onPrimaryContainer
+                    ) {
+                      Text(
+                        text = "$progressPercent%",
+                        style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(
+                          fontWeight = FontWeight.Bold,
+                          fontFeatureSettings = "tnum"
+                        ),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                      )
+                    }
+                  }
                 }
+                Spacer(modifier = Modifier.height(10.dp))
+                LiquidGlassLinearProgress(
+                  progress = progressRatio,
+                  height = 8.dp
+                )
               }
-              Spacer(modifier = Modifier.height(8.dp))
-              LiquidGlassLinearProgress(
-                progress = progressRatio,
-                height = 6.dp
-              )
-              Spacer(modifier = Modifier.height(10.dp))
-              HorizontalDivider(thickness = 0.5.dp, color = CardBorder)
             }
-            Spacer(modifier = Modifier.height(8.dp))
           }
         }
 
@@ -794,12 +825,12 @@ fun HomeScreen(
             }
           }
         } else {
-          // List view only — flat rows with dividers
+          // Soft-pillow rounded task cards
           itemsIndexed(todayTasks, key = { _, task -> task.id }) { index, task ->
             val subtasks = viewModel.getSubtasksForTask(task.id)
             val subtasksDone = subtasks.count { it.isCompleted }
 
-            Box(modifier = Modifier.animateItem()) {
+            Box(modifier = Modifier.animateItem().padding(bottom = 10.dp)) {
               TaskItemCard(
                 task = task,
                 subtasksCount = subtasks.size,
@@ -811,17 +842,10 @@ fun HomeScreen(
                 onDelete = { taskToDelete = task }
               )
             }
-            if (index < todayTasks.size - 1) {
-              HorizontalDivider(
-                thickness = 1.dp,
-                color = androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant,
-                modifier = Modifier.padding(start = 60.dp)
-              )
-            }
           }
         }
 
-        item { Spacer(modifier = Modifier.height(18.dp)) }
+        item { Spacer(modifier = Modifier.height(10.dp)) }
       }
       } // end DAILY_PLANNER
 
@@ -858,13 +882,12 @@ fun HomeScreen(
             )
           }
         } else {
-          // List view only — flat rows with dividers
           itemsIndexed(todayHabits, key = { _, habit -> habit.id }) { index, habit ->
             val isCompleted = completedHabitIds.contains(habit.id)
             val currentSessions = todayHabitRecords[habit.id]?.currentValue?.toInt() ?: 0
             val streakInfo = viewModel.getHabitStreak(habit)
 
-            Box(modifier = Modifier.animateItem()) {
+            Box(modifier = Modifier.animateItem().padding(bottom = 10.dp)) {
               HabitItemCard(
                 habit = habit,
                 isCompleted = isCompleted,
@@ -880,78 +903,101 @@ fun HomeScreen(
                 onDelete = { habitToDelete = habit }
               )
             }
-            if (index < todayHabits.size - 1) {
-              HorizontalDivider(
-                thickness = 1.dp,
-                color = androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant
-              )
-            }
           }
         }
       }
       } // end HABIT_STREAKS
       if (sectionVisibility[DashboardSection.TIME_BLOCKS] != false && scheduledTasks.isNotEmpty()) {
-        // TIME BLOCKS SECTION — flat list
+        // TIME BLOCKS SECTION — rounded card with soft-pillow interactive blocks
         item {
-          Column(
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(vertical = 8.dp)
+          val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+          Spacer(modifier = Modifier.height(8.dp))
+          Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
           ) {
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.SpaceBetween,
-              verticalAlignment = Alignment.CenterVertically
+            Text(
+              text = "TIME BLOCKS",
+              style = TextStyle(
+                fontFamily = StrongFontFamily,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.5.sp,
+                color = InkSecondary
+              )
+            )
+            Text(
+              text = "${scheduledTasks.size} Scheduled",
+              style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium, color = InkSecondary)
+            )
+          }
+          androidx.compose.material3.Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = scheme.surfaceContainerLow,
+            contentColor = scheme.onSurface,
+            border = androidx.compose.foundation.BorderStroke(1.dp, scheme.outlineVariant)
+          ) {
+            Column(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(8.dp),
+              verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-              Text(
-                text = "TIME BLOCKS",
-                style = TextStyle(
-                  fontFamily = StrongFontFamily,
-                  fontSize = 11.sp,
-                  fontWeight = FontWeight.Bold,
-                  letterSpacing = 1.5.sp,
-                  color = InkSecondary
-                )
-              )
-              Text(
-                text = "${scheduledTasks.size} Scheduled",
-                style = TextStyle(fontSize = 12.sp, color = InkSecondary)
-              )
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            scheduledTasks.take(4).forEachIndexed { index, task ->
-              Row(
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .clickable { onTaskClick(task) }
-                  .padding(vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-              ) {
-                Text(
-                  text = task.dueTime ?: "",
-                  style = TextStyle(
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = InkSecondary,
-                    fontFamily = StrongFontFamily
-                  ),
-                  modifier = Modifier.width(56.dp)
-                )
-                Text(
-                  text = task.title,
-                  style = TextStyle(
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = if (task.isCompleted) InkSecondary else InkPrimary,
-                    textDecoration = if (task.isCompleted) TextDecoration.LineThrough else null
-                  ),
-                  maxLines = 1,
-                  modifier = Modifier.weight(1f)
-                )
-              }
-              if (index < scheduledTasks.take(4).size - 1) {
-                HorizontalDivider(thickness = 0.5.dp, color = CardBorder)
+              scheduledTasks.take(4).forEach { task ->
+                val blockColor = task.colorTag?.let { com.example.data.model.AppColorTag.fromId(it)?.color } ?: scheme.primary
+                Row(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .bounceClick(level = InteractionLevel.SMALL, shape = RoundedCornerShape(14.dp)) { onTaskClick(task) }
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                  androidx.compose.material3.Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = scheme.primaryContainer,
+                    contentColor = scheme.onPrimaryContainer
+                  ) {
+                    Text(
+                      text = com.example.ui.screens.calendar.formatTimeDisplay(task.dueTime, settings.timeFormat24Hour),
+                      style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = "tnum"
+                      ),
+                      modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                  }
+                  Box(
+                    modifier = Modifier
+                      .size(8.dp)
+                      .clip(CircleShape)
+                      .background(blockColor)
+                  )
+                  Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                      text = task.title,
+                      style = androidx.compose.material3.MaterialTheme.typography.bodyLarge.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (task.isCompleted) scheme.onSurfaceVariant else scheme.onSurface,
+                        textDecoration = if (task.isCompleted) TextDecoration.LineThrough else null
+                      ),
+                      maxLines = 1,
+                      overflow = TextOverflow.Ellipsis
+                    )
+                    if (task.notes.isNotBlank()) {
+                      Text(
+                        text = task.notes,
+                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall.copy(
+                          color = scheme.onSurfaceVariant
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                      )
+                    }
+                  }
+                }
               }
             }
           }
@@ -1014,143 +1060,193 @@ fun TaskItemCard(
   modifier: Modifier = Modifier,
   isEditMode: Boolean = false,
   is24Hour: Boolean = true,
+  hideTimeInMeta: Boolean = false,
   onLongClick: (() -> Unit)? = null,
   onDelete: (() -> Unit)? = null
 ) {
-  val textColor by animateColorAsState(
-    targetValue = if (task.isCompleted) InkSecondary else InkPrimary,
-    animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
-    label = "taskTextCol"
-  )
+  val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+  val cardShape = RoundedCornerShape(18.dp)
 
-  Row(
-    modifier = (modifier ?: Modifier)
+  androidx.compose.material3.Surface(
+    modifier = modifier
       .fillMaxWidth()
-      .clickable { onClick() }
-      .padding(horizontal = 0.dp, vertical = 12.dp)
-      .testTag("task_card_${task.id}"),
-    verticalAlignment = Alignment.CenterVertically
-  ) {
-    // 1. Left: Apple Circular Checkbox
-    if (!isEditMode) {
-      AppleCircularCheckbox(
-        checked = task.isCompleted,
-        onCheckedChange = { onToggle() },
-        modifier = Modifier.padding(end = 12.dp),
-        contentDescription = "Complete ${task.title}"
+      .bounceClick(
+        level = InteractionLevel.SMALL,
+        shape = cardShape,
+        onLongClick = onLongClick,
+        onClick = onClick
       )
-    }
-
-    // 2. Center: Optional color dot + Task Title & Metadata aligned cleanly
-    val taskColorTag = task.colorTag?.let { com.example.data.model.AppColorTag.fromId(it) }
+      .testTag("task_card_${task.id}"),
+    shape = cardShape,
+    color = if (task.isCompleted) scheme.surfaceContainer else scheme.surfaceContainerLow,
+    contentColor = scheme.onSurface,
+    border = androidx.compose.foundation.BorderStroke(1.dp, scheme.outlineVariant)
+  ) {
     Row(
-      modifier = Modifier.weight(1f).padding(end = 8.dp),
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(start = 6.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
       verticalAlignment = Alignment.CenterVertically
     ) {
-      if (taskColorTag != null) {
-        Box(
-          modifier = Modifier
-            .padding(end = 10.dp)
-            .size(10.dp)
-            .clip(CircleShape)
-            .background(taskColorTag.color)
+      // 1. Left: Apple Circular Checkbox with spring pop
+      if (!isEditMode) {
+        AppleCircularCheckbox(
+          checked = task.isCompleted,
+          onCheckedChange = { onToggle() },
+          modifier = Modifier.padding(end = 6.dp),
+          contentDescription = "Complete ${task.title}"
         )
+      } else {
+        Spacer(modifier = Modifier.width(8.dp))
       }
-      Column(modifier = Modifier.weight(1f)) {
-        AnimatedStrikeText(
-          text = task.title,
-          struck = task.isCompleted,
-          activeColor = InkPrimary,
-          struckColor = InkSecondary,
-          style = androidx.compose.material3.MaterialTheme.typography.titleMedium.copy(
-            fontWeight = FontWeight.Medium
-          )
-        )
 
-        Spacer(modifier = Modifier.height(2.dp))
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-        val formattedTime = if (task.dueTime.isNotBlank()) formatTimeDisplay(task.dueTime, is24Hour) else ""
-        val categoryAndTime = if (formattedTime.isNotBlank()) "${task.category} • $formattedTime" else task.category
-        Text(
-          text = categoryAndTime,
-          style = TextStyle(
-            fontSize = 12.sp,
-            color = InkSecondary
-          )
-        )
-
-        if (subtasksCount > 0) {
-          Spacer(modifier = Modifier.width(8.dp))
-          Text(
-            text = "$subtasksDone/$subtasksCount",
-            style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Bold, color = InkSecondary)
-          )
-        }
-
-        if (task.priority == TaskPriority.HIGH) {
-          Spacer(modifier = Modifier.width(6.dp))
-          val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+      // 2. Center: Color dot + Title + Metadata + Visible Organized Notes Preview
+      val taskColorTag = task.colorTag?.let { com.example.data.model.AppColorTag.fromId(it) }
+      Row(
+        modifier = Modifier.weight(1f).padding(end = 6.dp),
+        verticalAlignment = Alignment.Top
+      ) {
+        if (taskColorTag != null) {
           Box(
             modifier = Modifier
-              .background(scheme.errorContainer, RoundedCornerShape(6.dp))
-              .padding(horizontal = 6.dp, vertical = 2.dp)
-          ) {
+              .padding(top = 6.dp, end = 10.dp)
+              .size(10.dp)
+              .clip(CircleShape)
+              .background(taskColorTag.color)
+          )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+          AnimatedStrikeText(
+            text = task.title,
+            struck = task.isCompleted,
+            activeColor = scheme.onSurface,
+            struckColor = scheme.onSurfaceVariant,
+            style = androidx.compose.material3.MaterialTheme.typography.titleMedium.copy(
+              fontWeight = FontWeight.SemiBold
+            )
+          )
+
+          Spacer(modifier = Modifier.height(3.dp))
+
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            val formattedTime = if (!hideTimeInMeta && task.dueTime.isNotBlank()) formatTimeDisplay(task.dueTime, is24Hour) else ""
+            val categoryAndTime = if (formattedTime.isNotBlank()) "${task.category} • $formattedTime" else task.category
             Text(
-              text = "High",
-              style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
-                fontWeight = FontWeight.SemiBold,
-                color = scheme.onErrorContainer
+              text = categoryAndTime,
+              style = androidx.compose.material3.MaterialTheme.typography.bodySmall.copy(
+                color = scheme.onSurfaceVariant
               )
             )
+
+            if (subtasksCount > 0) {
+              Spacer(modifier = Modifier.width(8.dp))
+              Text(
+                text = "$subtasksDone/$subtasksCount",
+                style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
+                  fontWeight = FontWeight.Bold,
+                  color = scheme.primary
+                )
+              )
+            }
+
+            if (task.priority == TaskPriority.HIGH) {
+              Spacer(modifier = Modifier.width(6.dp))
+              Box(
+                modifier = Modifier
+                  .background(scheme.errorContainer, RoundedCornerShape(6.dp))
+                  .padding(horizontal = 6.dp, vertical = 2.dp)
+              ) {
+                Text(
+                  text = "High",
+                  style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    color = scheme.onErrorContainer
+                  )
+                )
+              }
+            }
+
+            if (task.isShortTerm) {
+              Spacer(modifier = Modifier.width(6.dp))
+              Box(
+                modifier = Modifier
+                  .background(scheme.secondaryContainer, RoundedCornerShape(6.dp))
+                  .padding(horizontal = 6.dp, vertical = 2.dp)
+              ) {
+                Text(
+                  text = "Quick",
+                  style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Medium,
+                    color = scheme.onSecondaryContainer
+                  )
+                )
+              }
+            }
+          }
+
+          if (task.notes.isNotBlank()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .background(scheme.surfaceContainerHigh, RoundedCornerShape(10.dp))
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+              verticalAlignment = Alignment.Top,
+              horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+              Icon(
+                imageVector = Icons.AutoMirrored.Outlined.Notes,
+                contentDescription = null,
+                tint = scheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 1.dp).size(14.dp)
+              )
+              Text(
+                text = task.notes,
+                style = androidx.compose.material3.MaterialTheme.typography.bodySmall.copy(
+                  color = scheme.onSurfaceVariant,
+                  lineHeight = 16.sp
+                ),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+              )
+            }
           }
         }
-
-        if (task.isShortTerm) {
-          Spacer(modifier = Modifier.width(6.dp))
-          Text(
-            text = "Scratch",
-            style = TextStyle(fontSize = 9.sp, fontWeight = FontWeight.Medium, color = InkSecondary)
-          )
-        }
       }
-      }
-    }
 
-    // 3. Right: Edit Mode Actions
-    if (isEditMode) {
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-          modifier = Modifier
-            .size(40.dp)
-            .border(1.dp, CardBorder, CircleShape)
-            .clip(CircleShape)
-            .clickable { onClick() },
-          contentAlignment = Alignment.Center
-        ) {
-          Icon(
-            imageVector = Icons.Default.Edit,
-            contentDescription = "Edit Task",
-            tint = InkPrimary,
-            modifier = Modifier.size(15.dp)
-          )
-        }
-        if (onDelete != null) {
-          Spacer(modifier = Modifier.width(8.dp))
+      // 3. Right: Edit Mode Actions
+      if (isEditMode) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
           Box(
             modifier = Modifier
               .size(40.dp)
-              .background(InkSecondary.copy(alpha = 0.12f), CircleShape)
-              .clip(CircleShape)
-              .clickable { onDelete() },
+              .border(1.dp, scheme.outlineVariant, CircleShape)
+              .bounceClick(level = InteractionLevel.MICRO, shape = CircleShape) { onClick() },
             contentAlignment = Alignment.Center
           ) {
             Icon(
-              imageVector = Icons.Outlined.DeleteOutline,
-              contentDescription = "Delete Task",
-              tint = InkSecondary,
+              imageVector = Icons.Default.Edit,
+              contentDescription = "Edit Task",
+              tint = scheme.onSurface,
               modifier = Modifier.size(16.dp)
             )
+          }
+          if (onDelete != null) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(
+              modifier = Modifier
+                .size(40.dp)
+                .background(scheme.errorContainer, CircleShape)
+                .bounceClick(level = InteractionLevel.MICRO, shape = CircleShape) { onDelete() },
+              contentAlignment = Alignment.Center
+            ) {
+              Icon(
+                imageVector = Icons.Outlined.DeleteOutline,
+                contentDescription = "Delete Task",
+                tint = scheme.onErrorContainer,
+                modifier = Modifier.size(16.dp)
+              )
+            }
           }
         }
       }
@@ -1402,146 +1498,192 @@ fun HabitItemCard(
   isEditMode: Boolean = false,
   onDelete: (() -> Unit)? = null
 ) {
-  val textColor by animateColorAsState(
-    targetValue = if (isCompleted) InkSecondary else InkPrimary,
-    animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
-    label = "habitTextCol"
-  )
+  val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+  val cardShape = RoundedCornerShape(18.dp)
 
-  Row(
-    modifier = (modifier ?: Modifier)
+  androidx.compose.material3.Surface(
+    modifier = modifier
       .fillMaxWidth()
-      .clickable { onClick() }
-      .padding(horizontal = 0.dp, vertical = 12.dp)
+      .bounceClick(
+        level = InteractionLevel.SMALL,
+        shape = cardShape,
+        onClick = onClick
+      )
       .testTag("habit_card_${habit.id}"),
-    horizontalArrangement = Arrangement.SpaceBetween,
-    verticalAlignment = Alignment.CenterVertically
+    shape = cardShape,
+    color = if (isCompleted) scheme.surfaceContainer else scheme.surfaceContainerLow,
+    contentColor = scheme.onSurface,
+    border = androidx.compose.foundation.BorderStroke(1.dp, scheme.outlineVariant)
   ) {
-    val habitColorTag = habit.colorTag?.let { com.example.data.model.AppColorTag.fromId(it) }
     Row(
-      modifier = Modifier.weight(1f).padding(end = 8.dp),
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
+      horizontalArrangement = Arrangement.SpaceBetween,
       verticalAlignment = Alignment.CenterVertically
     ) {
-      if (habitColorTag != null) {
-        Box(
-          modifier = Modifier
-            .padding(end = 12.dp)
-            .size(10.dp)
-            .clip(CircleShape)
-            .background(habitColorTag.color)
-        )
-      }
-      Column(modifier = Modifier.weight(1f)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-          AnimatedStrikeText(
-            text = habit.name,
-            struck = isCompleted,
-            activeColor = InkPrimary,
-            struckColor = InkSecondary,
-            style = androidx.compose.material3.MaterialTheme.typography.titleMedium.copy(
-              fontWeight = FontWeight.Medium
-            )
-          )
-
-          if (streakDays > 0) {
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-              text = "${streakDays}d",
-              style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(
-                fontWeight = FontWeight.SemiBold,
-                color = androidx.compose.material3.MaterialTheme.colorScheme.tertiary
-              )
-            )
-          }
-        }
-
-        Spacer(modifier = Modifier.height(2.dp))
-
-        val subtitleText = if (habit.targetValue > 1f) {
-          if (isCompleted) {
-            "${habit.targetValue.toInt()}/${habit.targetValue.toInt()} sessions completed"
-          } else if (currentSessions > 0) {
-            "$currentSessions/${habit.targetValue.toInt()} sessions • ${(habit.targetValue.toInt() - currentSessions)} remaining"
-          } else {
-            "${habit.targetValue.toInt()} ${habit.targetUnit} daily"
-          }
-        } else {
-          "${habit.category} • ${habit.frequency.displayName}"
-        }
-
-        Text(
-          text = subtitleText,
-          style = androidx.compose.material3.MaterialTheme.typography.bodyMedium.copy(
-            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
-          )
-        )
-      }
-    }
-
-    if (isEditMode) {
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-          modifier = Modifier
-            .size(48.dp)
-            .border(1.2.dp, CardBorder, CircleShape)
-            .clip(CircleShape)
-            .clickable { onClick() },
-          contentAlignment = Alignment.Center
-        ) {
-          Icon(
-            imageVector = Icons.Default.Edit,
-            contentDescription = "Edit Habit",
-            tint = InkPrimary,
-            modifier = Modifier.size(16.dp)
-          )
-        }
-        if (onDelete != null) {
-          Spacer(modifier = Modifier.width(8.dp))
+      val habitColorTag = habit.colorTag?.let { com.example.data.model.AppColorTag.fromId(it) }
+      Row(
+        modifier = Modifier.weight(1f).padding(end = 8.dp),
+        verticalAlignment = Alignment.Top
+      ) {
+        if (habitColorTag != null) {
           Box(
             modifier = Modifier
-              .size(48.dp)
-              .background(InkSecondary.copy(alpha = 0.15f), CircleShape)
+              .padding(top = 6.dp, end = 12.dp)
+              .size(10.dp)
               .clip(CircleShape)
-              .clickable { onDelete() },
+              .background(habitColorTag.color)
+          )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            AnimatedStrikeText(
+              text = habit.name,
+              struck = isCompleted,
+              activeColor = scheme.onSurface,
+              struckColor = scheme.onSurfaceVariant,
+              style = androidx.compose.material3.MaterialTheme.typography.titleMedium.copy(
+                fontWeight = FontWeight.SemiBold
+              )
+            )
+
+            if (streakDays > 0) {
+              Spacer(modifier = Modifier.width(8.dp))
+              androidx.compose.material3.Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = scheme.tertiaryContainer,
+                contentColor = scheme.onTertiaryContainer
+              ) {
+                Text(
+                  text = "${streakDays}d",
+                  style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Bold
+                  ),
+                  modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                )
+              }
+            }
+          }
+
+          Spacer(modifier = Modifier.height(3.dp))
+
+          val subtitleText = if (habit.targetValue > 1f) {
+            if (isCompleted) {
+              "${habit.targetValue.toInt()}/${habit.targetValue.toInt()} sessions completed"
+            } else if (currentSessions > 0) {
+              "$currentSessions/${habit.targetValue.toInt()} sessions • ${(habit.targetValue.toInt() - currentSessions)} remaining"
+            } else {
+              "${habit.targetValue.toInt()} ${habit.targetUnit} daily"
+            }
+          } else {
+            "${habit.category} • ${habit.frequency.displayName}"
+          }
+
+          Text(
+            text = subtitleText,
+            style = androidx.compose.material3.MaterialTheme.typography.bodySmall.copy(
+              color = scheme.onSurfaceVariant
+            )
+          )
+
+          if (habit.description.isNotBlank()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .background(scheme.surfaceContainerHigh, RoundedCornerShape(10.dp))
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+              verticalAlignment = Alignment.Top,
+              horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+              Icon(
+                imageVector = Icons.AutoMirrored.Outlined.Notes,
+                contentDescription = null,
+                tint = scheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 1.dp).size(14.dp)
+              )
+              Text(
+                text = habit.description,
+                style = androidx.compose.material3.MaterialTheme.typography.bodySmall.copy(
+                  color = scheme.onSurfaceVariant,
+                  lineHeight = 16.sp
+                ),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+              )
+            }
+          }
+        }
+      }
+
+      if (isEditMode) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          modifier = Modifier.padding(end = 6.dp)
+        ) {
+          Box(
+            modifier = Modifier
+              .size(44.dp)
+              .border(1.dp, scheme.outlineVariant, CircleShape)
+              .bounceClick(level = InteractionLevel.MICRO, shape = CircleShape) { onClick() },
             contentAlignment = Alignment.Center
           ) {
             Icon(
-              imageVector = Icons.Outlined.DeleteOutline,
-              contentDescription = "Delete Habit",
-              tint = InkSecondary,
-              modifier = Modifier.size(18.dp)
+              imageVector = Icons.Default.Edit,
+              contentDescription = "Edit Habit",
+              tint = scheme.onSurface,
+              modifier = Modifier.size(16.dp)
             )
           }
-        }
-      }
-    } else {
-      if (habit.targetValue > 1f && !isCompleted) {
-        // Flat multi-session logging button
-        Box(
-          modifier = Modifier
-            .height(48.dp)
-            .background(InkSecondary.copy(alpha = 0.10f), RoundedCornerShape(17.dp))
-            .border(1.2.dp, CardBorder, RoundedCornerShape(17.dp))
-            .clip(RoundedCornerShape(17.dp))
-            .clickable { onToggle() }
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-          contentAlignment = Alignment.Center
-        ) {
-          Text(
-            text = "$currentSessions/${habit.targetValue.toInt()} Session",
-            style = TextStyle(
-              fontSize = 12.sp,
-              fontWeight = FontWeight.Bold,
-              color = InkPrimary
-            )
-          )
+          if (onDelete != null) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(
+              modifier = Modifier
+                .size(44.dp)
+                .background(scheme.errorContainer, CircleShape)
+                .bounceClick(level = InteractionLevel.MICRO, shape = CircleShape) { onDelete() },
+              contentAlignment = Alignment.Center
+            ) {
+              Icon(
+                imageVector = Icons.Outlined.DeleteOutline,
+                contentDescription = "Delete Habit",
+                tint = scheme.onErrorContainer,
+                modifier = Modifier.size(18.dp)
+              )
+            }
+          }
         }
       } else {
-        GlassCheckbox(
-          checked = isCompleted,
-          contentDescription = "Complete ${habit.name}",
-          onCheckedChange = { onToggle() }
-        )
+        if (habit.targetValue > 1f && !isCompleted) {
+          androidx.compose.material3.Surface(
+            modifier = Modifier
+              .padding(end = 6.dp)
+              .height(44.dp)
+              .bounceClick(level = InteractionLevel.SMALL, shape = RoundedCornerShape(14.dp)) { onToggle() },
+            shape = RoundedCornerShape(14.dp),
+            color = scheme.primaryContainer,
+            contentColor = scheme.onPrimaryContainer
+          ) {
+            Box(
+              modifier = Modifier.padding(horizontal = 12.dp),
+              contentAlignment = Alignment.Center
+            ) {
+              Text(
+                text = "$currentSessions/${habit.targetValue.toInt()} Done",
+                style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(
+                  fontWeight = FontWeight.Bold
+                )
+              )
+            }
+          }
+        } else {
+          GlassCheckbox(
+            checked = isCompleted,
+            contentDescription = "Complete ${habit.name}",
+            onCheckedChange = { onToggle() }
+          )
+        }
       }
     }
   }

@@ -336,29 +336,36 @@ fun DiagnosticsScreen(
           Box(
             modifier = Modifier
               .size(48.dp)
-              .border(1.dp, CardBorder, CircleShape)
-              .clip(CircleShape)
-              .bounceClick { onNavigateBack() },
+              .bounceClick(shape = CircleShape) { onNavigateBack() },
             contentAlignment = Alignment.Center
           ) {
-            Icon(
-              imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-              contentDescription = "Back",
-              tint = InkPrimary,
-              modifier = Modifier.size(20.dp)
-            )
+            Box(
+              modifier = Modifier
+                .size(42.dp)
+                .border(1.dp, CardBorder, CircleShape),
+              contentAlignment = Alignment.Center
+            ) {
+              Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Back",
+                tint = InkPrimary,
+                modifier = Modifier.size(20.dp)
+              )
+            }
           }
 
-          Spacer(modifier = Modifier.width(12.dp))
+          Spacer(modifier = Modifier.width(6.dp))
 
           Column(modifier = Modifier.weight(1f)) {
             Text(
               text = "System Diagnostics",
-              style = androidx.compose.material3.MaterialTheme.typography.titleLarge.copy(
-                fontWeight = FontWeight.SemiBold,
+              style = androidx.compose.material3.MaterialTheme.typography.titleMedium.copy(
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
                 color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface
               ),
               maxLines = 1,
+              softWrap = false,
               overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
             Text(
@@ -372,47 +379,58 @@ fun DiagnosticsScreen(
           }
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
           Box(
             modifier = Modifier
               .size(48.dp)
-              .border(1.2.dp, CardBorder, CircleShape)
-              .clip(CircleShape)
-              .bounceClick(enabled = !isRunningChecks) { runAllDiagnostics() },
+              .bounceClick(enabled = !isRunningChecks, shape = CircleShape) { runAllDiagnostics() },
             contentAlignment = Alignment.Center
           ) {
-            if (isRunningChecks) {
-              CircularProgressIndicator(
-                strokeWidth = 2.dp,
-                color = InkPrimary,
-                modifier = Modifier.size(18.dp)
-              )
-            } else {
-              Icon(
-                imageVector = Icons.Default.Refresh,
-                contentDescription = "Refresh",
-                tint = InkPrimary,
-                modifier = Modifier.size(20.dp)
-              )
+            Box(
+              modifier = Modifier
+                .size(42.dp)
+                .border(1.dp, CardBorder, CircleShape),
+              contentAlignment = Alignment.Center
+            ) {
+              if (isRunningChecks) {
+                CircularProgressIndicator(
+                  strokeWidth = 2.dp,
+                  color = InkPrimary,
+                  modifier = Modifier.size(18.dp)
+                )
+              } else {
+                Icon(
+                  imageVector = Icons.Default.Refresh,
+                  contentDescription = "Refresh",
+                  tint = InkPrimary,
+                  modifier = Modifier.size(19.dp)
+                )
+              }
             }
           }
 
-          Spacer(modifier = Modifier.width(8.dp))
-
           Box(
             modifier = Modifier
               .size(48.dp)
-              .border(1.2.dp, CardBorder, CircleShape)
-              .clip(CircleShape)
-              .bounceClick { copyRedactedReport() },
+              .bounceClick(shape = CircleShape) { copyRedactedReport() },
             contentAlignment = Alignment.Center
           ) {
-            Icon(
-              imageVector = Icons.Default.ContentCopy,
-              contentDescription = "Copy Report",
-              tint = InkPrimary,
-              modifier = Modifier.size(18.dp)
-            )
+            Box(
+              modifier = Modifier
+                .size(42.dp)
+                .border(1.dp, CardBorder, CircleShape),
+              contentAlignment = Alignment.Center
+            ) {
+              Icon(
+                imageVector = Icons.Default.ContentCopy,
+                contentDescription = "Copy Report",
+                tint = InkPrimary,
+                modifier = Modifier.size(18.dp)
+              )
+            }
           }
         }
       }

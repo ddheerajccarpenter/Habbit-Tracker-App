@@ -71,6 +71,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.Habit
 import com.example.data.model.HabitCompletionRecord
 import com.example.data.model.Task
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.input.pointer.pointerInput
+import com.example.ui.components.InteractionLevel
 import com.example.ui.components.FloatingNavContentBottomPadding
 import com.example.ui.components.AppEmptyState
 import com.example.ui.components.AppHeader
@@ -227,12 +232,18 @@ fun CalendarScreen(
         Spacer(modifier = Modifier.height(14.dp))
       }
 
-      // 1. CALENDAR VIEW CARD (Month, Week, or Day)
+      // 1. CALENDAR VIEW CARD (Month, Week, or Day) with animated mode transition
       item {
-        Box(modifier = Modifier.heroEntrance(delayMs = 40)) {
-          when (calendarViewMode) {
+        AnimatedContent(
+          targetState = calendarViewMode,
+          transitionSpec = {
+            (fadeIn(tween(180)) + scaleIn(initialScale = 0.96f, animationSpec = tween(200)))
+              .togetherWith(fadeOut(tween(120)))
+          },
+          label = "calendarModeSwitch"
+        ) { mode ->
+          when (mode) {
             0 -> {
-              // MONTH VIEW
               MonthViewCard(
                 displayMonth = displayMonth,
                 selectedDate = selectedDate,
@@ -248,7 +259,6 @@ fun CalendarScreen(
               )
             }
             1 -> {
-              // WEEK VIEW
               WeekViewCard(
                 selectedDate = selectedDate,
                 tasks = tasks,
@@ -261,10 +271,11 @@ fun CalendarScreen(
                 }
               )
             }
-            2 -> {
-              // DAY VIEW SELECTOR STRIP
+            else -> {
               DayViewSelector(
                 selectedDate = selectedDate,
+                tasksCount = tasksForDate.size,
+                habitsCount = visibleHabitsForDate.size,
                 onDateSelected = { date ->
                   viewModel.setSelectedCalendarDate(date)
                   displayMonth = YearMonth.from(date)
@@ -367,30 +378,36 @@ fun CalendarScreen(
 
           items(timedTasks, key = { it.id }) { task ->
             val subtasks = viewModel.getSubtasksForTask(task.id)
+            val scheme = androidx.compose.material3.MaterialTheme.colorScheme
             Row(
-              modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+              modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
               verticalAlignment = Alignment.CenterVertically
             ) {
-              Box(
-                modifier = Modifier
-                  .width(62.dp)
-                  .padding(end = 8.dp),
-                contentAlignment = Alignment.CenterStart
+              androidx.compose.material3.Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = scheme.primaryContainer,
+                contentColor = scheme.onPrimaryContainer,
+                modifier = Modifier.width(68.dp)
               ) {
                 Text(
                   text = formatTimeDisplay(task.dueTime, settings.timeFormat24Hour),
-                  style = TextStyle(
-                    fontSize = 12.sp,
+                  maxLines = 1,
+                  textAlign = TextAlign.Center,
+                  style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
                     fontWeight = FontWeight.Bold,
-                    color = AccentTerracotta
-                  )
+                    fontFeatureSettings = "tnum"
+                  ),
+                  modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp)
                 )
               }
+              Spacer(modifier = Modifier.width(10.dp))
               Box(modifier = Modifier.weight(1f).animateItem()) {
                 TaskItemCard(
                   task = task,
                   subtasksCount = subtasks.size,
                   subtasksDone = subtasks.count { it.isCompleted },
+                  is24Hour = settings.timeFormat24Hour,
+                  hideTimeInMeta = true,
                   onToggle = {
                     val willBeCompleted = !task.isCompleted
                     viewModel.toggleTaskCompletion(task.id)
@@ -516,47 +533,89 @@ fun MonthViewCard(
   onMonthChange: (YearMonth) -> Unit,
   onDateSelected: (LocalDate) -> Unit
 ) {
-  val isDarkMonth = com.example.ui.theme.LocalAppColors.current.isDark
+  val scheme = androidx.compose.material3.MaterialTheme.colorScheme
   val today = LocalDate.now()
   val nowTime = LocalTime.now()
 
-  // Calculate day activity maps for clear indicators
   val datesWithTasks = remember(tasks) { tasks.groupBy { it.dueDate } }
   val datesWithHabitCompletions = remember(records) {
     records.filter { it.isCompleted }.groupBy { it.date }
   }
-  val activeHabits = remember(habits) {
-    habits.filter { it.isActive && !it.isArchived }
-  }
 
   val isStartSunday = startOfWeek.equals("SUNDAY", ignoreCase = true)
   val dayHeaders = if (isStartSunday) listOf("S", "M", "T", "W", "T", "F", "S") else listOf("M", "T", "W", "T", "F", "S", "S")
+  var swipeAccumX = remember(displayMonth) { 0f }
 
   LiquidGlassCard(
-    modifier = Modifier.fillMaxWidth(),
-    cornerRadius = 16.dp,
-    borderWidth = 0.75.dp
+    modifier = Modifier
+      .fillMaxWidth()
+      .pointerInput(displayMonth) {
+        detectHorizontalDragGestures(
+          onDragStart = { swipeAccumX = 0f },
+          onHorizontalDrag = { _, dragAmount -> swipeAccumX += dragAmount },
+          onDragEnd = {
+            if (swipeAccumX > 90f) {
+              onMonthChange(displayMonth.minusMonths(1))
+            } else if (swipeAccumX < -90f) {
+              onMonthChange(displayMonth.plusMonths(1))
+            }
+            swipeAccumX = 0f
+          },
+          onDragCancel = { swipeAccumX = 0f }
+        )
+      },
+    cornerRadius = 20.dp,
+    borderWidth = 1.dp
   ) {
     Column(
       modifier = Modifier
         .fillMaxWidth()
         .padding(16.dp)
     ) {
-      // Month Header with Prev/Next
+      // Clean Month Header with Month/Year title & rounded Prev/Next controls
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
       ) {
-        Column {
-          Text(
-            text = "PLANNING",
-            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = InkSecondary)
-          )
-          Text(
-            text = "GRID",
-            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = InkSecondary)
-          )
+        AnimatedContent(
+          targetState = displayMonth,
+          transitionSpec = {
+            val isForward = targetState > initialState
+            if (isForward) {
+              (slideInHorizontally(animationSpec = PhysicalMotionSpecs.MotionScreenEnterOffset) { it / 3 } +
+                fadeIn(animationSpec = PhysicalMotionSpecs.MotionScreenEnter))
+                .togetherWith(
+                  slideOutHorizontally(animationSpec = PhysicalMotionSpecs.MotionScreenExitOffset) { -it / 3 } +
+                    fadeOut(animationSpec = PhysicalMotionSpecs.MotionScreenExit)
+                )
+            } else {
+              (slideInHorizontally(animationSpec = PhysicalMotionSpecs.MotionScreenEnterOffset) { -it / 3 } +
+                fadeIn(animationSpec = PhysicalMotionSpecs.MotionScreenEnter))
+                .togetherWith(
+                  slideOutHorizontally(animationSpec = PhysicalMotionSpecs.MotionScreenExitOffset) { it / 3 } +
+                    fadeOut(animationSpec = PhysicalMotionSpecs.MotionScreenExit)
+                )
+            }
+          },
+          label = "monthYearAnim",
+          modifier = Modifier.weight(1f)
+        ) { month ->
+          Column {
+            Text(
+              text = month.format(DateTimeFormatter.ofPattern("MMMM", Locale.getDefault())),
+              style = androidx.compose.material3.MaterialTheme.typography.titleLarge.copy(
+                fontWeight = FontWeight.Bold,
+                color = scheme.onSurface
+              )
+            )
+            Text(
+              text = month.year.toString(),
+              style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(
+                color = scheme.onSurfaceVariant
+              )
+            )
+          }
         }
 
         Row(
@@ -565,69 +624,37 @@ fun MonthViewCard(
         ) {
           Box(
             modifier = Modifier
-              .size(48.dp)
-              .border(1.dp, CardBorder, CircleShape)
-              .clip(CircleShape)
-              .background(CardBackground)
-              .bounceClick(scaleDown = 0.90f) { onMonthChange(displayMonth.minusMonths(1)) },
+              .size(44.dp)
+              .border(1.dp, scheme.outlineVariant, CircleShape)
+              .background(scheme.surfaceContainerLowest, CircleShape)
+              .bounceClick(level = InteractionLevel.MICRO, scaleDown = 0.90f, shape = CircleShape) {
+                onMonthChange(displayMonth.minusMonths(1))
+              },
             contentAlignment = Alignment.Center
           ) {
             Icon(
               imageVector = Icons.Default.ChevronLeft,
               contentDescription = "Previous Month",
-              tint = InkPrimary,
-              modifier = Modifier.size(18.dp)
+              tint = scheme.onSurface,
+              modifier = Modifier.size(20.dp)
             )
-          }
-
-          AnimatedContent(
-            targetState = displayMonth,
-            transitionSpec = {
-              val isForward = targetState > initialState
-              if (isForward) {
-                (slideInHorizontally(animationSpec = PhysicalMotionSpecs.MotionScreenEnterOffset) { it / 3 } +
-                  fadeIn(animationSpec = PhysicalMotionSpecs.MotionScreenEnter))
-                  .togetherWith(
-                    slideOutHorizontally(animationSpec = PhysicalMotionSpecs.MotionScreenExitOffset) { -it / 3 } +
-                      fadeOut(animationSpec = PhysicalMotionSpecs.MotionScreenExit)
-                  )
-              } else {
-                (slideInHorizontally(animationSpec = PhysicalMotionSpecs.MotionScreenEnterOffset) { -it / 3 } +
-                  fadeIn(animationSpec = PhysicalMotionSpecs.MotionScreenEnter))
-                  .togetherWith(
-                    slideOutHorizontally(animationSpec = PhysicalMotionSpecs.MotionScreenExitOffset) { it / 3 } +
-                      fadeOut(animationSpec = PhysicalMotionSpecs.MotionScreenExit)
-                  )
-              }
-            },
-            label = "monthYearAnim"
-          ) { month ->
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-              Text(
-                text = month.format(DateTimeFormatter.ofPattern("MMMM", Locale.getDefault())),
-                style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = InkPrimary)
-              )
-              Text(
-                text = month.year.toString(),
-                style = TextStyle(fontSize = 11.sp, color = InkSecondary)
-              )
-            }
           }
 
           Box(
             modifier = Modifier
-              .size(48.dp)
-              .border(1.dp, CardBorder, CircleShape)
-              .clip(CircleShape)
-              .background(CardBackground)
-              .bounceClick(scaleDown = 0.90f) { onMonthChange(displayMonth.plusMonths(1)) },
+              .size(44.dp)
+              .border(1.dp, scheme.outlineVariant, CircleShape)
+              .background(scheme.surfaceContainerLowest, CircleShape)
+              .bounceClick(level = InteractionLevel.MICRO, scaleDown = 0.90f, shape = CircleShape) {
+                onMonthChange(displayMonth.plusMonths(1))
+              },
             contentAlignment = Alignment.Center
           ) {
             Icon(
               imageVector = Icons.Default.ChevronRight,
               contentDescription = "Next Month",
-              tint = InkPrimary,
-              modifier = Modifier.size(18.dp)
+              tint = scheme.onSurface,
+              modifier = Modifier.size(20.dp)
             )
           }
         }
@@ -646,7 +673,7 @@ fun MonthViewCard(
             style = TextStyle(
               fontSize = 12.sp,
               fontWeight = FontWeight.Bold,
-              color = InkSecondary,
+              color = scheme.onSurfaceVariant,
               textAlign = TextAlign.Center
             ),
             modifier = Modifier.width(36.dp)
@@ -668,7 +695,7 @@ fun MonthViewCard(
         Row(
           modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 3.dp),
+            .padding(vertical = 2.dp),
           horizontalArrangement = Arrangement.SpaceAround
         ) {
           for (c in 0 until 7) {
@@ -695,20 +722,17 @@ fun MonthViewCard(
             val dayTasks = datesWithTasks[dateKey].orEmpty()
             val hasTasks = dayTasks.isNotEmpty()
             val hasOverdue = dayTasks.any { it.isOverdue(today, nowTime) }
-            val allTasksDone = hasTasks && dayTasks.all { it.isCompleted }
-
-            val hasHabits = activeHabits.any { it.isScheduledOn(cellDate) }
             val hasHabitDone = datesWithHabitCompletions.containsKey(dateKey)
-
-            val scheme = androidx.compose.material3.MaterialTheme.colorScheme
             val isTodayCell = cellDate == today
+
             Column(
               horizontalAlignment = Alignment.CenterHorizontally,
               verticalArrangement = Arrangement.Center,
               modifier = Modifier
                 .size(width = 44.dp, height = 48.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .clickable { onDateSelected(cellDate) }
+                .bounceClick(level = InteractionLevel.MICRO, scaleDown = 0.90f, shape = RoundedCornerShape(14.dp)) {
+                  onDateSelected(cellDate)
+                }
                 .testTag("calendar_day_$dateKey")
             ) {
               Box(
@@ -727,10 +751,10 @@ fun MonthViewCard(
                 Text(
                   text = cellDate.dayOfMonth.toString(),
                   style = androidx.compose.material3.MaterialTheme.typography.bodyMedium.copy(
-                    fontWeight = if (isSelected || isTodayCell) FontWeight.SemiBold else FontWeight.Normal,
+                    fontWeight = if (isSelected || isTodayCell) FontWeight.Bold else FontWeight.Normal,
                     color = when {
                       isSelected -> scheme.onPrimary
-                      !isCurrent -> scheme.onSurfaceVariant.copy(alpha = 0.55f)
+                      !isCurrent -> scheme.onSurfaceVariant.copy(alpha = 0.45f)
                       isTodayCell -> scheme.primary
                       else -> scheme.onSurface
                     }
@@ -747,16 +771,12 @@ fun MonthViewCard(
               ) {
                 if (hasOverdue) {
                   Box(modifier = Modifier.size(4.dp).background(scheme.error, CircleShape))
-                } else if (allTasksDone) {
-                  Box(modifier = Modifier.size(4.dp).background(scheme.primary, CircleShape))
                 } else if (hasTasks) {
                   Box(modifier = Modifier.size(4.dp).background(scheme.primary, CircleShape))
                 }
 
                 if (hasHabitDone) {
                   Box(modifier = Modifier.size(4.dp).background(scheme.tertiary, CircleShape))
-                } else if (hasHabits) {
-                  Box(modifier = Modifier.size(4.dp).background(scheme.onSurfaceVariant.copy(alpha = 0.45f), CircleShape))
                 }
               }
             }
@@ -776,6 +796,7 @@ fun WeekViewCard(
   startOfWeek: String,
   onDateSelected: (LocalDate) -> Unit
 ) {
+  val scheme = androidx.compose.material3.MaterialTheme.colorScheme
   val isStartSunday = startOfWeek.equals("SUNDAY", ignoreCase = true)
   val startDayOfWeek = if (isStartSunday) DayOfWeek.SUNDAY else DayOfWeek.MONDAY
 
@@ -786,14 +807,31 @@ fun WeekViewCard(
     (0..6).map { weekStart.plusDays(it.toLong()) }
   }
 
-  val isDarkMonth = com.example.ui.theme.LocalAppColors.current.isDark
   val today = LocalDate.now()
   val nowTime = LocalTime.now()
+  val completedDates = remember(records) { records.filter { it.isCompleted }.map { it.date }.toSet() }
+  var swipeAccumX = remember(selectedDate) { 0f }
 
   LiquidGlassCard(
-    modifier = Modifier.fillMaxWidth(),
-    cornerRadius = 16.dp,
-    borderWidth = 0.75.dp
+    modifier = Modifier
+      .fillMaxWidth()
+      .pointerInput(selectedDate) {
+        detectHorizontalDragGestures(
+          onDragStart = { swipeAccumX = 0f },
+          onHorizontalDrag = { _, dragAmount -> swipeAccumX += dragAmount },
+          onDragEnd = {
+            if (swipeAccumX > 90f) {
+              onDateSelected(selectedDate.minusWeeks(1))
+            } else if (swipeAccumX < -90f) {
+              onDateSelected(selectedDate.plusWeeks(1))
+            }
+            swipeAccumX = 0f
+          },
+          onDragCancel = { swipeAccumX = 0f }
+        )
+      },
+    cornerRadius = 20.dp,
+    borderWidth = 1.dp
   ) {
     Column(
       modifier = Modifier
@@ -805,112 +843,138 @@ fun WeekViewCard(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
       ) {
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
           Text(
-            text = "WEEK VIEW",
-            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = InkSecondary)
+            text = "WEEKLY SCHEDULE",
+            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = scheme.onSurfaceVariant)
           )
           val startFormat = weekStart.format(DateTimeFormatter.ofPattern("MMM d"))
           val endFormat = weekDays.last().format(DateTimeFormatter.ofPattern("MMM d, yyyy"))
           Text(
             text = "$startFormat – $endFormat",
-            style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = InkPrimary)
+            style = androidx.compose.material3.MaterialTheme.typography.titleMedium.copy(
+              fontWeight = FontWeight.Bold,
+              color = scheme.onSurface
+            )
           )
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           Box(
             modifier = Modifier
-              .size(48.dp)
-              .border(1.dp, CardBorder, CircleShape)
-              .clip(CircleShape)
-              .background(CardBackground)
-              .bounceClick(scaleDown = 0.90f) { onDateSelected(selectedDate.minusWeeks(1)) },
+              .size(44.dp)
+              .border(1.dp, scheme.outlineVariant, CircleShape)
+              .background(scheme.surfaceContainerLowest, CircleShape)
+              .bounceClick(level = InteractionLevel.MICRO, scaleDown = 0.90f, shape = CircleShape) {
+                onDateSelected(selectedDate.minusWeeks(1))
+              },
             contentAlignment = Alignment.Center
           ) {
-            Icon(Icons.Default.ChevronLeft, contentDescription = "Prev Week", tint = InkPrimary, modifier = Modifier.size(16.dp))
+            Icon(Icons.Default.ChevronLeft, contentDescription = "Prev Week", tint = scheme.onSurface, modifier = Modifier.size(20.dp))
           }
 
           Box(
             modifier = Modifier
-              .size(48.dp)
-              .border(1.dp, CardBorder, CircleShape)
-              .clip(CircleShape)
-              .background(CardBackground)
-              .bounceClick(scaleDown = 0.90f) { onDateSelected(selectedDate.plusWeeks(1)) },
+              .size(44.dp)
+              .border(1.dp, scheme.outlineVariant, CircleShape)
+              .background(scheme.surfaceContainerLowest, CircleShape)
+              .bounceClick(level = InteractionLevel.MICRO, scaleDown = 0.90f, shape = CircleShape) {
+                onDateSelected(selectedDate.plusWeeks(1))
+              },
             contentAlignment = Alignment.Center
           ) {
-            Icon(Icons.Default.ChevronRight, contentDescription = "Next Week", tint = InkPrimary, modifier = Modifier.size(16.dp))
+            Icon(Icons.Default.ChevronRight, contentDescription = "Next Week", tint = scheme.onSurface, modifier = Modifier.size(20.dp))
           }
         }
       }
 
       Spacer(modifier = Modifier.height(14.dp))
 
-      // 7-day strip
+      // Crisp rounded 7-day strip with true circles & habit/task dots
       Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceAround
+        horizontalArrangement = Arrangement.SpaceBetween
       ) {
         weekDays.forEach { date ->
           val isSelected = date == selectedDate
           val dateStr = date.format(DateTimeFormatter.ISO_LOCAL_DATE)
           val dayTasks = tasks.filter { it.dueDate == dateStr }
           val hasOverdue = dayTasks.any { it.isOverdue(today, nowTime) }
+          val hasHabitDone = completedDates.contains(dateStr)
           val taskCount = dayTasks.size
           val isToday = date == today
 
           Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
-              .padding(vertical = 4.dp)
+              .weight(1f)
+              .padding(horizontal = 2.dp)
+              .clip(RoundedCornerShape(16.dp))
+              .background(
+                if (isSelected) scheme.primaryContainer else Color.Transparent,
+                RoundedCornerShape(16.dp)
+              )
+              .bounceClick(level = InteractionLevel.MICRO, scaleDown = 0.92f, shape = RoundedCornerShape(16.dp)) {
+                onDateSelected(date)
+              }
+              .padding(vertical = 8.dp)
           ) {
             Text(
               text = date.format(DateTimeFormatter.ofPattern("EEE", Locale.getDefault())).uppercase(),
-              style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (isToday) AccentTerracotta else InkSecondary)
+              style = TextStyle(
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                color = when {
+                  isSelected -> scheme.onPrimaryContainer
+                  isToday -> scheme.primary
+                  else -> scheme.onSurfaceVariant
+                }
+              )
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
-            val isDarkCal = LocalAppColors.current.isDark
             Box(
               modifier = Modifier
-                .width(36.dp)
-              .height(48.dp)
+                .size(34.dp)
                 .clip(CircleShape)
-                .bounceClick(scaleDown = 0.90f) { onDateSelected(date) }
-                .background(if (isSelected) com.example.ui.theme.LocalAppColors.current.oklchPrimary.copy(alpha = if (isDarkCal) 0.20f else 0.14f) else Color.Transparent)
-                .border(
-                  if (isSelected) 1.2.dp else 0.75.dp,
-                  if (isSelected) com.example.ui.theme.LocalAppColors.current.oklchPrimary else CardBorder.copy(alpha = 0.4f),
-                  CircleShape
+                .then(
+                  when {
+                    isSelected -> Modifier.background(scheme.primary, CircleShape)
+                    isToday -> Modifier.border(1.5.dp, scheme.primary, CircleShape)
+                    else -> Modifier.background(scheme.surfaceContainerHigh, CircleShape)
+                  }
                 ),
               contentAlignment = Alignment.Center
             ) {
               Text(
                 text = date.dayOfMonth.toString(),
-                style = TextStyle(
-                  fontSize = 14.sp,
-                  fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                  color = if (isSelected) com.example.ui.theme.LocalAppColors.current.oklchPrimary else InkPrimary
+                style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(
+                  fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium,
+                  color = when {
+                    isSelected -> scheme.onPrimary
+                    isToday -> scheme.primary
+                    else -> scheme.onSurface
+                  }
                 )
               )
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
-            if (taskCount > 0) {
-              Box(
-                modifier = Modifier
-                  .size(5.dp)
-                  .background(
-                    if (hasOverdue) androidx.compose.material3.MaterialTheme.colorScheme.error
-                    else androidx.compose.material3.MaterialTheme.colorScheme.primary,
-                    CircleShape
-                  )
-              )
-            } else {
-              Spacer(modifier = Modifier.height(5.dp))
+            Row(
+              horizontalArrangement = Arrangement.spacedBy(3.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              modifier = Modifier.height(5.dp)
+            ) {
+              if (hasOverdue) {
+                Box(modifier = Modifier.size(4.5.dp).background(scheme.error, CircleShape))
+              } else if (taskCount > 0) {
+                Box(modifier = Modifier.size(4.5.dp).background(scheme.primary, CircleShape))
+              }
+              if (hasHabitDone) {
+                Box(modifier = Modifier.size(4.5.dp).background(scheme.tertiary, CircleShape))
+              }
             }
           }
         }
@@ -922,15 +986,35 @@ fun WeekViewCard(
 @Composable
 fun DayViewSelector(
   selectedDate: LocalDate,
+  tasksCount: Int = 0,
+  habitsCount: Int = 0,
   onDateSelected: (LocalDate) -> Unit
 ) {
-  val isDarkMonth = com.example.ui.theme.LocalAppColors.current.isDark
+  val scheme = androidx.compose.material3.MaterialTheme.colorScheme
   val today = LocalDate.now()
+  val isToday = selectedDate == today
+  var swipeAccumX = remember(selectedDate) { 0f }
 
   LiquidGlassCard(
-    modifier = Modifier.fillMaxWidth(),
-    cornerRadius = 16.dp,
-    borderWidth = 0.75.dp
+    modifier = Modifier
+      .fillMaxWidth()
+      .pointerInput(selectedDate) {
+        detectHorizontalDragGestures(
+          onDragStart = { swipeAccumX = 0f },
+          onHorizontalDrag = { _, dragAmount -> swipeAccumX += dragAmount },
+          onDragEnd = {
+            if (swipeAccumX > 90f) {
+              onDateSelected(selectedDate.minusDays(1))
+            } else if (swipeAccumX < -90f) {
+              onDateSelected(selectedDate.plusDays(1))
+            }
+            swipeAccumX = 0f
+          },
+          onDragCancel = { swipeAccumX = 0f }
+        )
+      },
+    cornerRadius = 20.dp,
+    borderWidth = 1.dp
   ) {
     Row(
       modifier = Modifier
@@ -941,35 +1025,70 @@ fun DayViewSelector(
     ) {
       Box(
         modifier = Modifier
-          .size(48.dp)
-          .border(1.2.dp, CardBorder, RoundedCornerShape(8.dp))
-          .clip(RoundedCornerShape(8.dp))
-          .bounceClick(scaleDown = 0.90f) { onDateSelected(selectedDate.minusDays(1)) },
+          .size(46.dp)
+          .border(1.dp, scheme.outlineVariant, CircleShape)
+          .background(scheme.surfaceContainerLowest, CircleShape)
+          .bounceClick(level = InteractionLevel.MICRO, scaleDown = 0.90f, shape = CircleShape) {
+            onDateSelected(selectedDate.minusDays(1))
+          },
         contentAlignment = Alignment.Center
       ) {
-        Icon(Icons.Default.ChevronLeft, contentDescription = "Prev Day", tint = InkPrimary)
+        Icon(Icons.Default.ChevronLeft, contentDescription = "Prev Day", tint = scheme.onSurface)
       }
 
-      Column(horizontalAlignment = Alignment.CenterHorizontally) {
+      Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
+      ) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+          Text(
+            text = selectedDate.format(DateTimeFormatter.ofPattern("EEEE", Locale.getDefault())),
+            style = androidx.compose.material3.MaterialTheme.typography.titleLarge.copy(
+              fontWeight = FontWeight.Bold,
+              color = scheme.onSurface
+            )
+          )
+          if (isToday) {
+            androidx.compose.material3.Surface(
+              shape = RoundedCornerShape(percent = 50),
+              color = scheme.primaryContainer,
+              contentColor = scheme.onPrimaryContainer
+            ) {
+              Text(
+                text = "Today",
+                style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
+                  fontWeight = FontWeight.Bold
+                ),
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+              )
+            }
+          }
+        }
+        Spacer(modifier = Modifier.height(2.dp))
         Text(
-          text = selectedDate.format(DateTimeFormatter.ofPattern("EEEE", Locale.getDefault())),
-          style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = InkPrimary)
-        )
-        Text(
-          text = selectedDate.format(DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.getDefault())),
-          style = TextStyle(fontSize = 12.sp, color = if (selectedDate == today) AccentTerracotta else InkSecondary)
+          text = "${selectedDate.format(DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.getDefault()))} • $tasksCount tasks, $habitsCount habits",
+          style = androidx.compose.material3.MaterialTheme.typography.bodySmall.copy(
+            color = scheme.onSurfaceVariant
+          ),
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis
         )
       }
 
       Box(
         modifier = Modifier
-          .size(48.dp)
-          .border(1.2.dp, CardBorder, RoundedCornerShape(8.dp))
-          .clip(RoundedCornerShape(8.dp))
-          .bounceClick(scaleDown = 0.90f) { onDateSelected(selectedDate.plusDays(1)) },
+          .size(46.dp)
+          .border(1.dp, scheme.outlineVariant, CircleShape)
+          .background(scheme.surfaceContainerLowest, CircleShape)
+          .bounceClick(level = InteractionLevel.MICRO, scaleDown = 0.90f, shape = CircleShape) {
+            onDateSelected(selectedDate.plusDays(1))
+          },
         contentAlignment = Alignment.Center
       ) {
-        Icon(Icons.Default.ChevronRight, contentDescription = "Next Day", tint = InkPrimary)
+        Icon(Icons.Default.ChevronRight, contentDescription = "Next Day", tint = scheme.onSurface)
       }
     }
   }
